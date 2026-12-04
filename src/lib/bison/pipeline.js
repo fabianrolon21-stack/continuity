@@ -95,6 +95,8 @@ import { buildBisonPrompt } from './core/bisonPrompt';
 import { sanitizeOutput, stripContinuityClaims, FORBIDDEN_OUTPUT_TOKENS } from './pipeline/outputSanitizer';
 import { enforceConsentFloor } from './language/consentLanguageFloor';
 import { shouldSurfaceAdvisory } from './signals/signalGate';
+import { finalizeSensoraText } from './sensora/bridge';
+import { buildProgramContextString } from './sensora/programData';
 import { RESPONSE_MODES, interpretState, detectRecurrence, selectStrategy, getFallbackResponse, detectCognitiveDistortions } from './core/stateInterpreter';
 
 // Re-exported for existing consumers.
@@ -336,7 +338,7 @@ async function runPipeline(userInput, recentHistory = [], options = {}) {
   } catch (e) {}
 
   // 2. State interpretation
-  const state = interpretState(userInput);
+  const state = interpretState(userInput, options);
 
   // 2-t. Multi-thread directive (Package 31) — dense messages must not collapse.
   const multiThreadContext = state.threads?.length >= 2
@@ -360,6 +362,26 @@ async function runPipeline(userInput, recentHistory = [], options = {}) {
     permission: PROVENANCE_PERMISSIONS.TEMPORARY,
     reason: 'Inferred from message patterns.',
   });
+
+  // 2-sen. SENSORA refusal triggers (Package 36) — frozen table, short-circuits generation.
+  // Guardian and consent verdicts never reach the model as negotiable options.
+  if (state.sensoraRefusal) {
+    return {
+      text: state.sensoraRefusal.response,
+      mode: RESPONSE_MODES.GROUND,
+      isGardenCandidate: false,
+      state,
+      recurrence: null,
+      sensora: state.sensora,
+      sensoraRefusal: state.sensoraRefusal,
+      provenance: {
+        source: 'sensora_refusal',
+        generatedAt: new Date().toISOString(),
+        computeMode: getComputeMode(options),
+        isDeveloper: !!options.isDeveloper,
+      },
+    };
+  }
 
   // 2-exo. Exoskeleton audit / clear requests (Package 22) — transparent by design
   if (state.subconsciousClearRequested) {
@@ -945,6 +967,7 @@ async function runPipeline(userInput, recentHistory = [], options = {}) {
     behavioralFilterContext: masterSystems?.contexts.behavioral || null,
     epistemicTriangulationContext: masterSystems?.contexts.epistemic || null,
     faceContext,
+    sensoraContext: state.sensora ? buildProgramContextString() : null,
     exoskeletonContext: exoskeletonAnalysis ? buildExoskeletonContextString(exoskeletonAnalysis) : null,
     ecosystemContext: ecosystemObservation ? buildEcosystemContextString(ecosystemObservation) : null,
     earthResourceContext: matchedResources.length > 0 ? buildResourceContextString(matchedResources) : null,
@@ -1102,6 +1125,11 @@ async function runPipeline(userInput, recentHistory = [], options = {}) {
   if (!memoryAccessGranted) bisonText = stripContinuityClaims(bisonText);
   bisonText = sanitizeOutput(bisonText) || bisonText;
 
+  // ── Package 36: SENSORA finalization — tier tags, fidelity limits, ledger ──
+  if (state.sensora) {
+    bisonText = finalizeSensoraText(bisonText, state.sensora);
+  }
+
   if (import.meta.env.DEV) {
     for (const token of FORBIDDEN_OUTPUT_TOKENS) {
       if (bisonText.includes(token)) {
@@ -1175,6 +1203,7 @@ async function runPipeline(userInput, recentHistory = [], options = {}) {
     livedSystems: Object.keys(livedSystems.results).length > 0 ? livedSystems.results : null,
     entropyResult: entropySet ? { values: entropySet.values, source: entropySet.result.entropySource, confidence: entropySet.result.confidence, fellBack: entropySet.fellBack, hashPreview: entropySet.result.rawHashPreview || null } : null,
     masterSystems: masterSystems ? { transmutation: masterSystems.transmutation, triage: masterSystems.triage, filterResult: masterSystems.filterResult, triangulation: masterSystems.triangulation } : null,
+    sensora: state.sensora || null,
     provenanceAudit: provenanceAuditData || null,
     runtimeAuthorityReport: getReport(),
     contextPlan: {

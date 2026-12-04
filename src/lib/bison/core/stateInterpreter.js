@@ -16,6 +16,7 @@ import { classifyAdoptionStage } from '../adoption/noveltyToNormCurve';
 import { auditBenefitJustification } from '../audit/benefitJustificationAudit';
 import { classifyCaptureForm } from '../perception/imageFirstCapture';
 import { detectSpeculationBoundary } from '../epistemic/speculationBoundary';
+import { runSensoraPreflight } from '../sensora/bridge';
 
 export const RESPONSE_MODES = {
   REFLECT: 'REFLECT',
@@ -117,7 +118,7 @@ export function enumerateThreads(userInput) {
   return threads;
 }
 
-export function interpretState(input) {
+export function interpretState(input, options = {}) {
   const intent = classifyByPatterns(input, INTENT_PATTERNS) || 'sharing_feeling';
   const domain = classifyByPatterns(input, DOMAIN_PATTERNS) || 'daily_life';
   const emotionalTone = classifyByPatterns(input, EMOTION_PATTERNS) || 'neutral';
@@ -148,7 +149,9 @@ export function interpretState(input) {
   const captureForm = classifyCaptureForm(input);
   const speculationBoundary = detectSpeculationBoundary(input);
   const threads = enumerateThreads(input);
-  return { threads, intent, domain, emotionalTone, emotionIntensity, oracleConsultRequested, oracleQuery, hostilityDetected, exoskeletonRequested, exoskeletonAuditRequested, subconsciousClearRequested, randomnessRequested: !!randomnessRequest, randomnessRequest, legalReasoningRequested, unlawfulPathRequested, unlawfulHowToRequested, lawyerRequested, captureSource, selfConfrontation, attention, adoptionStage, benefitAudit, captureForm, speculationBoundary, ...masterTriggers, ...detectLivedSystemIntents(input) };
+  // Package 36 — SENSORA preflight: refusal triggers, Guardian verdict, tiers, substrate.
+  const sensoraResult = runSensoraPreflight(input, options);
+  return { sensora: sensoraResult.sensora, sensoraRefusal: sensoraResult.refusal, threads, intent, domain, emotionalTone, emotionIntensity, oracleConsultRequested, oracleQuery, hostilityDetected, exoskeletonRequested, exoskeletonAuditRequested, subconsciousClearRequested, randomnessRequested: !!randomnessRequest, randomnessRequest, legalReasoningRequested, unlawfulPathRequested, unlawfulHowToRequested, lawyerRequested, captureSource, selfConfrontation, attention, adoptionStage, benefitAudit, captureForm, speculationBoundary, ...masterTriggers, ...detectLivedSystemIntents(input) };
 }
 
 export function detectRecurrence(currentState, recentUserMessages) {

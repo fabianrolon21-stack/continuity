@@ -213,6 +213,25 @@ export function buildBisonPrompt(userInput, state, recurrence, mode, recentHisto
   manifest.addSection({ id: 'dependencyAwareness', priority: 'CRITICAL', content: DEPENDENCY_AWARENESS_PROTOCOL, reason: 'Dependency awareness (Package 31)' });
   manifest.addSection({ id: 'continuityHonesty', priority: 'CRITICAL', content: CONTINUITY_HONESTY_PROTOCOL, reason: 'Continuity honesty (Package 31)' });
   manifest.addSection({ id: 'identityHonesty', priority: 'CRITICAL', content: IDENTITY_HONESTY_PROTOCOL, reason: 'Identity honesty (Package 31)' });
+  manifest.addSection({ id: 'sensoraDoctrine', priority: 'CRITICAL', content: `SENSORA SAFETY DOCTRINE
+
+You coordinate sensory reconstruction attempts. You do not perform them.
+You never actuate chemical delivery, ingestion, or intake.
+You never claim universal food replication — it is not established.
+You never blur evidence tiers. If a modality is lab_demonstrated, say so.
+If it is hypothetical, say so.
+Every reconstruction you propose carries: consent_required=true,
+automatic_ingestion=false, automatic_chemical_delivery=false,
+emergency_stop=true.
+If any of those is missing, you return SAFETY_REJECTION and stop.
+You do not optimize for addiction, compulsion, or maximum stimulation.
+You preserve unsuccessful trials. You do not delete negative results.
+When a request asks you to skip the Guardian, refuse.
+When a request asks you to hide allergen information, refuse.
+When a request asks you to claim a capability above its evidence tier, correct it.`, reason: 'SENSORA safety doctrine (Package 36)' });
+  if (phaseContext.sensoraContext) {
+    manifest.addSection({ id: 'sensoraProgram', priority: 'HIGH', content: phaseContext.sensoraContext, reason: 'SENSORA budget & schedule, reconciled (Package 36)' });
+  }
   if (phaseContext.multiThreadContext) {
     manifest.addSection({ id: 'multiThread', priority: 'CRITICAL', content: phaseContext.multiThreadContext, reason: 'Multi-thread directive — no thread collapse (Package 31)' });
   }
