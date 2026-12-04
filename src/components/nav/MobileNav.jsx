@@ -1,31 +1,40 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { HUBS } from '@/lib/navigation';
+import { MessageCircle, Sparkles, BookOpen } from 'lucide-react';
+import { TABS, resolveActiveTab } from '@/lib/bison/sanctuary/tabCoalescer';
 
-export default function MobileNav({ activeHub }) {
+const ICONS = { bison: MessageCircle, for_you: Sparkles, reflect: BookOpen };
+
+// Exactly three tabs. The invariant is enforced in tabCoalescer, not here.
+export default function MobileNav({ pathname }) {
+  const activeTab = resolveActiveTab(pathname);
+
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-safe pointer-events-none">
-      <div className="pointer-events-auto mx-auto max-w-md mb-2 glass glass-glow rounded-2xl flex items-center justify-around px-1">
-        {HUBS.map(hub => {
-          const Icon = hub.icon;
-          const active = activeHub.id === hub.id;
+    <nav
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3"
+      style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px)' }}
+    >
+      <div className="mx-auto max-w-md rounded-pill border border-hairline bg-surface flex items-center px-1 shadow-lg">
+        {TABS.map(tab => {
+          const Icon = ICONS[tab.id] || Sparkles;
+          const active = activeTab === tab.id;
           return (
             <Link
-              key={hub.id}
-              to={hub.root}
-              className="relative flex flex-col items-center gap-1 py-2.5 flex-1 touch-target no-tap-highlight transition-colors duration-500"
-              style={{ color: active ? hub.color : 'hsl(268 8% 50%)' }}
+              key={tab.id}
+              to={tab.route}
+              className="relative flex flex-col items-center gap-1 py-2 flex-1 touch-target no-tap-highlight"
+              style={{ color: active ? 'var(--mint)' : 'var(--ink-mute)' }}
             >
-              {active && (
-                <motion.span
-                  layoutId="mobile-hub-glow"
-                  className="absolute top-1 w-8 h-8 rounded-full"
-                  style={{ backgroundColor: `${hub.color}22`, boxShadow: `0 0 20px ${hub.color}40` }}
-                  transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-                />
-              )}
-              <Icon className="w-5 h-5 relative z-10" />
-              <span className="text-[10px] font-medium relative z-10">{hub.label}</span>
+              <Icon className="w-[18px] h-[18px]" />
+              <span className="text-[10px] font-medium tracking-wide">{tab.label}</span>
+              <span
+                className="absolute bottom-0 h-[2px] rounded-pill transition-all"
+                style={{
+                  width: active ? '18px' : '0px',
+                  backgroundColor: 'var(--mint)',
+                  transitionDuration: 'var(--motion-fast)',
+                  transitionTimingFunction: 'var(--motion-ease)',
+                }}
+              />
             </Link>
           );
         })}

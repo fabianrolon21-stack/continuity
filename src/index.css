@@ -37,6 +37,32 @@
     --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* ── 2083 surface tokens (Package 37) — mirrored in bison/sanctuary/visualTokens.js ── */
+    --void: #070A0C;
+    --surface: #0E1417;
+    --surface-alt: #121A1E;
+    --hairline: #1C262B;
+    --mint: #5FE3A1;
+    --gold-2083: #E3C46B;
+    --ink: #E8F0F2;
+    --ink-dim: #8B9AA0;
+    --ink-mute: #4E5C62;
+    --danger-2083: #E36B6B;
+    --radius-card: 18px;
+    --radius-pill: 999px;
+    --radius-input: 14px;
+    --elevation-card: 0 1px 0 #1C262B inset, 0 8px 24px rgba(0, 0, 0, 0.35);
+    --motion-fast: 140ms;
+    --motion-base: 220ms;
+    --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --nav-height: 76px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
   }
 }
 
@@ -186,6 +212,34 @@
   }
   .text-glow-starlight {
     text-shadow: 0 0 12px hsl(48 67% 74% / 0.4);
+  }
+
+  /* 2083 surface utilities — the For You surface consumes only these. */
+  .bg-void { background-color: var(--void); }
+  .bg-surface { background-color: var(--surface); }
+  .bg-surface-alt { background-color: var(--surface-alt); }
+  .border-hairline { border-color: var(--hairline); }
+  .text-ink { color: var(--ink); }
+  .text-ink-dim { color: var(--ink-dim); }
+  .text-ink-mute { color: var(--ink-mute); }
+  .text-mint { color: var(--mint); }
+  .bg-mint { background-color: var(--mint); }
+  .border-mint { border-color: var(--mint); }
+  .text-gold-2083 { color: var(--gold-2083); }
+  .rounded-card { border-radius: var(--radius-card); }
+  .rounded-pill { border-radius: var(--radius-pill); }
+  .rounded-input { border-radius: var(--radius-input); }
+
+  /* Floating actions clear the nav band (fabSafeZone contract). */
+  .fab-safe {
+    bottom: calc(var(--nav-height) + var(--space-3));
+    right: var(--space-4);
+  }
+  @media (min-width: 1024px) {
+    .fab-safe {
+      bottom: var(--space-4);
+      right: var(--space-4);
+    }
   }
 
   .scrollbar-hide::-webkit-scrollbar { display: none; }

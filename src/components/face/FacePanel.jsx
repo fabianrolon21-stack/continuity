@@ -6,7 +6,7 @@ import { PHASE_CONFIG, EGGS, progressToNextPhase } from '@/lib/bison/face/faceCo
 import { playFaceSfx } from '@/lib/bison/face/faceSfx';
 import { Apple, Gamepad2, Volume2, VolumeX, Sparkles } from 'lucide-react';
 
-export default function FacePanel({ state: initial, onChange }) {
+export default function FacePanel({ state: initial, onChange, frameless = false }) {
   const [state, setState] = useState(initial);
   const [pulse, setPulse] = useState(null);
   const [evolution, setEvolution] = useState(null);
@@ -39,7 +39,7 @@ export default function FacePanel({ state: initial, onChange }) {
   const { next, percent } = progressToNextPhase(state.growthPoints, state.phase);
 
   return (
-    <div className="glass framed rounded-2xl p-5 relative overflow-hidden">
+    <div className={frameless ? 'relative overflow-hidden' : 'glass framed rounded-2xl p-5 relative overflow-hidden'}>
       <AnimatePresence>
         {evolution && (
           <motion.div

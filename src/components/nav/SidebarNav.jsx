@@ -1,33 +1,57 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { HUBS } from '@/lib/navigation';
+import { MessageCircle, Sparkles, BookOpen, Sprout, UserRound } from 'lucide-react';
+import { TABS, resolveActiveTab } from '@/lib/bison/sanctuary/tabCoalescer';
 
-export default function SidebarNav({ activeHub }) {
+const ICONS = { bison: MessageCircle, for_you: Sparkles, reflect: BookOpen };
+
+// Desktop keeps the same three primary destinations. The surfaces that stopped
+// being tabs (Grow, You) stay reachable below the hairline.
+const SECONDARY = [
+  { id: 'grow', label: 'Grow', route: '/garden', icon: Sprout },
+  { id: 'you', label: 'You', route: '/settings', icon: UserRound },
+];
+
+export default function SidebarNav({ pathname }) {
+  const activeTab = resolveActiveTab(pathname);
+
   return (
     <nav className="flex-1 px-3 space-y-1">
-      {HUBS.map(hub => {
-        const Icon = hub.icon;
-        const active = activeHub.id === hub.id;
+      {TABS.map(tab => {
+        const Icon = ICONS[tab.id] || Sparkles;
+        const active = activeTab === tab.id;
         return (
           <Link
-            key={hub.id}
-            to={hub.root}
-            className="relative flex items-center gap-3 px-3 py-3 rounded-xl text-sm transition-colors duration-500 hover:text-foreground"
-            style={{ color: active ? hub.color : 'hsl(268 8% 60%)' }}
+            key={tab.id}
+            to={tab.route}
+            className="relative flex items-center gap-3 px-3 py-3 rounded-xl text-sm no-tap-highlight transition-colors"
+            style={{
+              color: active ? 'var(--mint)' : 'hsl(268 8% 60%)',
+              backgroundColor: active ? 'rgba(95, 227, 161, 0.08)' : 'transparent',
+              transitionDuration: 'var(--motion-base)',
+              transitionTimingFunction: 'var(--motion-ease)',
+            }}
           >
-            {active && (
-              <motion.span
-                layoutId="sidebar-hub-pill"
-                className="absolute inset-0 rounded-xl"
-                style={{ backgroundColor: `${hub.color}14`, boxShadow: `inset 0 0 0 1px ${hub.color}30, 0 0 24px ${hub.color}20` }}
-                transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-              />
-            )}
-            <Icon className="w-4 h-4 shrink-0 relative z-10" style={active ? { filter: `drop-shadow(0 0 6px ${hub.color})` } : {}} />
-            <span className="relative z-10 font-medium">{hub.label}</span>
+            <Icon className="w-4 h-4 shrink-0" />
+            <span className="font-medium">{tab.label}</span>
           </Link>
         );
       })}
+
+      <div className="pt-3 mt-3 border-t border-border/60 space-y-1">
+        {SECONDARY.map(item => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.id}
+              to={item.route}
+              className="flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-muted-foreground hover:text-foreground no-tap-highlight"
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              <span className="font-medium">{item.label}</span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

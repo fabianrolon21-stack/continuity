@@ -95,6 +95,7 @@ import { buildBisonPrompt } from './core/bisonPrompt';
 import { sanitizeOutput, stripContinuityClaims, FORBIDDEN_OUTPUT_TOKENS } from './pipeline/outputSanitizer';
 import { enforceConsentFloor } from './language/consentLanguageFloor';
 import { shouldSurfaceAdvisory } from './signals/signalGate';
+import { scanForMetaLeak, repairPersonaResponse } from './sanctuary/personaGuard';
 import { finalizeSensoraText } from './sensora/bridge';
 import { buildProgramContextString } from './sensora/programData';
 import { RESPONSE_MODES, interpretState, detectRecurrence, selectStrategy, getFallbackResponse, detectCognitiveDistortions } from './core/stateInterpreter';
@@ -967,6 +968,7 @@ async function runPipeline(userInput, recentHistory = [], options = {}) {
     behavioralFilterContext: masterSystems?.contexts.behavioral || null,
     epistemicTriangulationContext: masterSystems?.contexts.epistemic || null,
     faceContext,
+    forYou: state.forYou || null,
     sensoraContext: state.sensora ? buildProgramContextString() : null,
     exoskeletonContext: exoskeletonAnalysis ? buildExoskeletonContextString(exoskeletonAnalysis) : null,
     ecosystemContext: ecosystemObservation ? buildEcosystemContextString(ecosystemObservation) : null,
@@ -1124,6 +1126,13 @@ async function runPipeline(userInput, recentHistory = [], options = {}) {
   bisonText = enforceConsentFloor(bisonText);
   if (!memoryAccessGranted) bisonText = stripContinuityClaims(bisonText);
   bisonText = sanitizeOutput(bisonText) || bisonText;
+
+  // ── Package 37: persona guard — a companion never narrates its own machinery.
+  // A leak is never paraphrased silently: the frozen line replaces it and the
+  // original is kept in the append-only leak log for review.
+  if (scanForMetaLeak(bisonText).leak) {
+    bisonText = repairPersonaResponse(bisonText, { mode, intent: state.intent }).text;
+  }
 
   // ── Package 36: SENSORA finalization — tier tags, fidelity limits, ledger ──
   if (state.sensora) {

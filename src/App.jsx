@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -9,7 +9,7 @@ import ScrollToTop from './components/ScrollToTop';
 import Layout from '@/components/Layout';
 // Bison lives independently of any screen — the simulation starts at app boot.
 import '@/lib/bison/life/bisonSimulation';
-import Sanctuary from '@/pages/Sanctuary';
+import ForYou from '@/pages/ForYou';
 import BisonChat from '@/pages/BisonChat';
 import CheckIn from '@/pages/CheckIn';
 import Journal from '@/pages/Journal';
@@ -61,7 +61,11 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<Sanctuary />} />
+        <Route path="/" element={<Navigate to="/for-you" replace />} />
+        <Route path="/for-you" element={<ForYou />} />
+        <Route path="/sanctuary" element={<Navigate to="/for-you" replace />} />
+        <Route path="/grow" element={<Navigate to="/for-you" replace />} />
+        <Route path="/you" element={<Navigate to="/settings" replace />} />
         <Route path="/bison" element={<BisonChat />} />
         <Route path="/checkin" element={<CheckIn />} />
         <Route path="/journal" element={<Journal />} />

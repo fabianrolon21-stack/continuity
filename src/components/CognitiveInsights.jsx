@@ -1,17 +1,19 @@
 import { TrendingUp, TrendingDown, Minus, Brain, Activity, Tag, Users, Scale, Lightbulb } from 'lucide-react';
 
-export default function CognitiveInsights({ context }) {
+export default function CognitiveInsights({ context, frameless = false }) {
   if (!context) return null;
 
   const TrendIcon = context.wellbeing?.moodTrend === 'improving' ? TrendingUp
     : context.wellbeing?.moodTrend === 'declining' ? TrendingDown : Minus;
 
   return (
-    <div className="glass rounded-xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="font-heading font-semibold text-sm text-purple-accent">Cognitive Insights</h3>
-        <Brain className="w-4 h-4 text-purple-accent/50" />
-      </div>
+    <div className={frameless ? '' : 'glass rounded-xl p-5'}>
+      {!frameless && (
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-heading font-semibold text-sm text-purple-accent">Cognitive Insights</h3>
+          <Brain className="w-4 h-4 text-purple-accent/50" />
+        </div>
+      )}
 
       <div className="space-y-4">
         {context.wellbeing && (

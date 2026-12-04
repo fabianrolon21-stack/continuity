@@ -17,6 +17,7 @@ import { auditBenefitJustification } from '../audit/benefitJustificationAudit';
 import { classifyCaptureForm } from '../perception/imageFirstCapture';
 import { detectSpeculationBoundary } from '../epistemic/speculationBoundary';
 import { runSensoraPreflight } from '../sensora/bridge';
+import { buildForYouState } from '../sanctuary/forYouProjector';
 
 export const RESPONSE_MODES = {
   REFLECT: 'REFLECT',
@@ -151,7 +152,10 @@ export function interpretState(input, options = {}) {
   const threads = enumerateThreads(input);
   // Package 36 — SENSORA preflight: refusal triggers, Guardian verdict, tiers, substrate.
   const sensoraResult = runSensoraPreflight(input, options);
-  return { sensora: sensoraResult.sensora, sensoraRefusal: sensoraResult.refusal, threads, intent, domain, emotionalTone, emotionIntensity, oracleConsultRequested, oracleQuery, hostilityDetected, exoskeletonRequested, exoskeletonAuditRequested, subconsciousClearRequested, randomnessRequested: !!randomnessRequest, randomnessRequest, legalReasoningRequested, unlawfulPathRequested, unlawfulHowToRequested, lawyerRequested, captureSource, selfConfrontation, attention, adoptionStage, benefitAudit, captureForm, speculationBoundary, ...masterTriggers, ...detectLivedSystemIntents(input) };
+  // Package 37 — the For You projection travels with state so Bison can name
+  // the user's three most-used surfaces without inventing one.
+  const forYou = buildForYouState();
+  return { forYou, sensora: sensoraResult.sensora, sensoraRefusal: sensoraResult.refusal, threads, intent, domain, emotionalTone, emotionIntensity, oracleConsultRequested, oracleQuery, hostilityDetected, exoskeletonRequested, exoskeletonAuditRequested, subconsciousClearRequested, randomnessRequested: !!randomnessRequest, randomnessRequest, legalReasoningRequested, unlawfulPathRequested, unlawfulHowToRequested, lawyerRequested, captureSource, selfConfrontation, attention, adoptionStage, benefitAudit, captureForm, speculationBoundary, ...masterTriggers, ...detectLivedSystemIntents(input) };
 }
 
 export function detectRecurrence(currentState, recentUserMessages) {

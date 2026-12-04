@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Settings, Coins } from 'lucide-react';
 import { findHub, visibleSections } from '@/lib/navigation';
+import { assertTabInvariant } from '@/lib/bison/sanctuary/tabCoalescer';
+import { recordInvocation, toolIdForRoute } from '@/lib/bison/sanctuary/forYouProjector';
 import SidebarNav from '@/components/nav/SidebarNav';
 import MobileNav from '@/components/nav/MobileNav';
 import SectionNav from '@/components/nav/SectionNav';
@@ -35,6 +37,9 @@ export default function Layout() {
     loadUserTheme();
     initLanguage();
     recordInteraction();
+    assertTabInvariant();
+    const toolId = toolIdForRoute(location.pathname);
+    if (toolId) recordInvocation({ toolId });
     const stopLoop = startPresenceLoop(() => ({ userActive: true }));
     const persistInterval = setInterval(() => { getPresenceState(); }, 60000);
     return () => { stopLoop(); clearInterval(persistInterval); };
@@ -54,7 +59,7 @@ export default function Layout() {
           <h1 className="font-heading text-xl font-bold text-gold tracking-tight text-glow-gold animate-glow-pulse">Continuity</h1>
           <p className="text-xs text-muted-foreground mt-0.5">Private Identity Engine</p>
         </div>
-        <SidebarNav activeHub={activeHub} />
+        <SidebarNav pathname={location.pathname} />
         <div className="px-3 mb-2">
           <LocalFirstBadge />
         </div>
@@ -105,7 +110,7 @@ export default function Layout() {
         </AnimatePresence>
       </main>
 
-      <MobileNav activeHub={activeHub} />
+      <MobileNav pathname={location.pathname} />
     </div>
   );
 }
