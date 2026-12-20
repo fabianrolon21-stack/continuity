@@ -10,6 +10,10 @@ import { Slider } from '@/components/ui/slider';
 import { Plus, Users, Trash2, Heart, Shield } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import SensoryLogger from '@/components/SensoryLogger';
+import SegmentedToyTabs from '@/components/toybox/SegmentedToyTabs';
+import GameMeter from '@/components/toybox/GameMeter';
+import Stamp from '@/components/toybox/Stamp';
+import { toyFeedback } from '@/lib/toybox/sound';
 import SecretChamber from '@/components/SecretChamber';
 
 const TAG_OPTIONS = ['supportive', 'distant', 'inspiring', 'draining', 'honest', 'complex', 'warm', 'challenging'];
@@ -58,10 +62,18 @@ function RelationshipForm({ form, setForm, onSave, onCancel }) {
         <Label className="text-xs text-muted-foreground mb-2 block">Perception Tags</Label>
         <div className="flex flex-wrap gap-2">
           {TAG_OPTIONS.map(tag => (
-            <button key={tag} onClick={() => {
-              const tags = form.perception_tags?.includes(tag) ? form.perception_tags.filter(t => t !== tag) : [...(form.perception_tags || []), tag];
-              setForm({ ...form, perception_tags: tags });
-            }} className={`text-xs px-3 py-1 rounded-full transition-all ${form.perception_tags?.includes(tag) ? 'bg-peach/20 text-peach' : 'bg-secondary/50 text-muted-foreground'}`}>
+            <button
+              key={tag}
+              onClick={() => {
+                toyFeedback('stamp');
+                const tags = form.perception_tags?.includes(tag) ? form.perception_tags.filter(t => t !== tag) : [...(form.perception_tags || []), tag];
+                setForm({ ...form, perception_tags: tags });
+              }}
+              className={`toy-press toy-font text-[11px] font-bold px-3 py-2 min-h-[44px] transition-all ${form.perception_tags?.includes(tag) ? 'toy-stamp' : ''}`}
+              style={form.perception_tags?.includes(tag)
+                ? { background: 'var(--toy-persimmon)', color: '#1E1626' }
+                : { background: 'var(--toy-panel-hi)', color: 'var(--toy-ink-soft)', border: '2.5px solid var(--toy-outline)', borderRadius: 999, boxShadow: '0 3px 0 var(--toy-outline)' }}
+            >
               {tag}
             </button>
           ))}
@@ -81,6 +93,7 @@ export default function Reflect() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [ripple, setRipple] = useState(false);
+  const [tab, setTab] = useState('relationships');
   const [form, setForm] = useState({ name: '', category: 'friend', trust_level: 5, closeness_level: 5, interaction_notes: '', perception_tags: [] });
 
   useEffect(() => {
@@ -120,14 +133,21 @@ export default function Reflect() {
     <div>
       <SaveRipple show={ripple} />
       <PageHeader title="Reflect" subtitle="Relationships & journal" accent={accent} />
+      <div className="px-6 lg:px-10 -mt-2 mb-3 flex items-center gap-2">
+        <Stamp state={ripple ? 'peak' : 'reflecting'} compact />
+      </div>
       <div className="px-6 lg:px-10 pb-8">
-        <Tabs defaultValue="relationships">
-          <TabsList className="bg-secondary/50">
-            <TabsTrigger value="relationships">Relationships</TabsTrigger>
-            <TabsTrigger value="journal">Journal</TabsTrigger>
-            <TabsTrigger value="sensory">Sensory</TabsTrigger>
-            <TabsTrigger value="secret">Secret</TabsTrigger>
-          </TabsList>
+        <Tabs value={tab} onValueChange={setTab}>
+          <SegmentedToyTabs
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { id: 'relationships', label: 'People' },
+              { id: 'journal', label: 'Journal' },
+              { id: 'sensory', label: 'Sensory' },
+              { id: 'secret', label: 'Secret' },
+            ]}
+          />
 
           <TabsContent value="relationships" className="mt-4">
             {!showForm ? (
@@ -156,15 +176,9 @@ export default function Reflect() {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <div className="space-y-2">
-                      <div>
-                        <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">Trust</span><span className="text-peach">{rel.trust_level}/10</span></div>
-                        <div className="h-1.5 rounded-full bg-secondary overflow-hidden"><div className="h-full rounded-full bg-peach" style={{ width: `${rel.trust_level * 10}%` }} /></div>
-                      </div>
-                      <div>
-                        <div className="flex justify-between text-xs mb-1"><span className="text-muted-foreground">Closeness</span><span className="text-peach">{rel.closeness_level}/10</span></div>
-                        <div className="h-1.5 rounded-full bg-secondary overflow-hidden"><div className="h-full rounded-full bg-peach" style={{ width: `${rel.closeness_level * 10}%` }} /></div>
-                      </div>
+                    <div className="space-y-2.5">
+                      <GameMeter label="Trust" value={rel.trust_level} max={10} tone="spring" icon={Shield} suffix="/10" />
+                      <GameMeter label="Closeness" value={rel.closeness_level} max={10} tone="persimmon" icon={Heart} suffix="/10" />
                     </div>
                     {rel.interaction_notes && <p className="text-xs text-muted-foreground mt-2 line-clamp-2">{rel.interaction_notes}</p>}
                     {rel.perception_tags?.length > 0 && (

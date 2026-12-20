@@ -43,20 +43,39 @@
     },
     {
       "function_name": "bisonTalk",
-      "description": "Talk to Bison \u2014 the current conversation surface state: recent turns, companion needs, and growth phase."
+      "description": "Talk to Bison \u2014 recent turns, companion needs and growth phase."
     },
     {
       "function_name": "computeCompressibility",
-      "description": "Compression \u2014 how compressible a sequence of values is for a given observer budget."
+      "description": "Compression \u2014 how compressible a sequence is for an observer budget."
     },
     {
       "function_name": "searchArchives",
-      "description": "Archives \u2014 search the user's saved memories and journal entries for a phrase."
+      "description": "Archives \u2014 search saved memories and journal entries."
     },
     {
       "function_name": "translateText",
-      "description": "Translation \u2014 translate a short passage. Returns a graceful fallback message when the service is rate limited or unavailable."
+      "description": "Translation with a graceful fallback when the service is unavailable."
     }
   ],
+  "context_files": [],
+  "app_user_connector_configs": [],
+  "selected_skill_names": [],
+  "selected_workspace_skill_ids": [],
+  "model": "automatic",
+  "whatsapp_greeting": null,
+  "telegram_greeting": null,
+  "line_greeting": null,
+  "memory_config": {
+    "enabled": true,
+    "scope": "both",
+    "include_other_conversation_context": false,
+    "instructions": null
+  },
+  "voice_config": {
+    "voice_id": null
+  },
+  "emails_settings": null,
+  "allow_anonymous_access": false,
   "name": "bison"
 }

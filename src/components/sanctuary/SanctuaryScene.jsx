@@ -19,6 +19,7 @@ import SceneWindow from '@/components/sanctuary/SceneWindow';
 import SceneParticles from '@/components/sanctuary/SceneParticles';
 import SceneLife from '@/components/sanctuary/SceneLife';
 import SeasonalBanner from '@/components/sanctuary/SeasonalBanner';
+import Stamp from '@/components/toybox/Stamp';
 import { Sprout, TreePine, Flame, Waves, Snowflake, Gem, BookOpen, Telescope, Lamp, Gamepad2, Zap } from 'lucide-react';
 
 const OBJECT_ICONS = { Sprout, TreePine, Flame, Waves, Snowflake, Gem, BookOpen, Telescope, Lamp };
@@ -79,7 +80,7 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
   const energyColor = energy >= 60 ? 'hsl(120 40% 58%)' : energy >= 30 ? 'hsl(42 63% 55%)' : 'hsl(0 70% 55%)';
 
   return (
-    <div className="glass framed rounded-2xl overflow-hidden">
+    <div className="toy-card overflow-hidden">
       <AnimatePresence mode="wait">
         <motion.div
           key={habitat.id}
@@ -108,6 +109,18 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
           {/* Season + long-term events — the year moving on */}
           <div className="absolute top-4 left-4 z-10">
             <SeasonalBanner />
+          </div>
+
+          {/* Diorama finish: paper grain, soft vignette, seasonal seal */}
+          <div
+            className="absolute inset-0 pointer-events-none z-[5]"
+            style={{
+              boxShadow: 'inset 0 0 60px rgba(10, 6, 16, 0.55), inset 0 0 0 3px rgba(10, 6, 16, 0.35)',
+              backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23g)' opacity='0.05'/%3E%3C/svg%3E\")",
+            }}
+          />
+          <div className="absolute top-4 right-4 z-10">
+            <Stamp state={worldState.sky.isNight ? 'reflecting' : 'slacking'} compact />
           </div>
 
           {/* Space B — Window, centered above the Bison */}

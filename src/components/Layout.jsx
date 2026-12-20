@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Settings, Coins } from 'lucide-react';
 import { findHub, visibleSections } from '@/lib/navigation';
+import { pageVariants } from '@/lib/toybox/motion';
 import { assertTabInvariant } from '@/lib/bison/sanctuary/tabCoalescer';
 import { recordInvocation, toolIdForRoute, KNOWN_TOOLS } from '@/lib/bison/sanctuary/forYouProjector';
 import { syncToolUsage } from '@/lib/telemetry/toolUsage';
@@ -54,7 +55,7 @@ export default function Layout() {
   const sections = visibleSections(activeHub, { isAdmin: userRole === 'admin', dashboardEnabled });
 
   return (
-    <div className="min-h-screen bg-background no-tap-highlight">
+    <div className="min-h-screen bg-background toy-paper no-tap-highlight">
       <BackgroundLayer />
       <AudioPlayer />
       <InteractionEffects reduceMotion={reduceMotion} />
@@ -84,10 +85,16 @@ export default function Layout() {
       {/* Persistent settings gear — never hidden (mobile) */}
       <Link
         to="/settings"
-        className="lg:hidden fixed top-3 right-3 z-50 w-10 h-10 rounded-full flex items-center justify-center border border-border/60 no-tap-highlight"
-        style={{ background: 'hsl(268 14% 12% / 0.75)', backdropFilter: 'blur(8px)', marginTop: 'env(safe-area-inset-top)' }}
+        aria-label="Settings"
+        className="lg:hidden fixed top-3 right-3 z-50 w-11 h-11 rounded-full flex items-center justify-center toy-press no-tap-highlight"
+        style={{
+          background: location.pathname === '/settings' ? 'var(--toy-gold)' : 'var(--toy-cream)',
+          border: '3px solid var(--toy-outline)',
+          boxShadow: '0 4px 0 var(--toy-outline)',
+          marginTop: 'env(safe-area-inset-top)',
+        }}
       >
-        <Settings className="w-4 h-4" style={{ color: location.pathname === '/settings' ? 'hsl(42 63% 55%)' : 'hsl(268 8% 60%)' }} />
+        <Settings className="w-[18px] h-[18px] toy-wobble" style={{ color: '#1E1626' }} strokeWidth={2.6} />
       </Link>
 
       <main className="lg:ml-64 min-h-screen pb-28 lg:pb-8 pt-safe">
@@ -105,10 +112,10 @@ export default function Layout() {
         <AnimatePresence mode="wait">
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
           >
             <Outlet />
           </motion.div>

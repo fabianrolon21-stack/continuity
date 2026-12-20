@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { getTokenBalance } from '@/lib/tokens';
 import { PageHeader } from '@/components/MicroAnimations';
 import { Switch } from '@/components/ui/switch';
-import { Coins, Globe, Zap, Music, Info, Shield, Gauge, ExternalLink, Brain, CloudRain, Lock } from 'lucide-react';
+import { Coins, Globe, Zap, Music, Info, Shield, Gauge, ExternalLink, Brain, CloudRain, Lock, Volume2 } from 'lucide-react';
 import LocalFirstBadge from '@/components/privacy/LocalFirstBadge';
 import ThemeShop from '@/components/ThemeShop';
 import TokenShop from '@/components/TokenShop';
@@ -13,6 +13,7 @@ import LiteracyToolsPanel from '@/components/settings/LiteracyToolsPanel';
 import AutonomyPanel from '@/components/settings/AutonomyPanel';
 import AwarenessPanel from '@/components/settings/AwarenessPanel';
 import ConnectorsPanel from '@/components/settings/ConnectorsPanel';
+import { isToySoundEnabled, setToySoundEnabled } from '@/lib/toybox/sound';
 import DeviceAccessPanel from '@/components/settings/DeviceAccessPanel';
 
 const LANGUAGES = [
@@ -50,6 +51,7 @@ export default function Settings() {
   const [avoidedTopics, setAvoidedTopics] = useState([]);
   const [newTopic, setNewTopic] = useState('');
   const [loading, setLoading] = useState(true);
+  const [toySound, setToySound] = useState(() => isToySoundEnabled());
 
   useEffect(() => {
     base44.auth.me().then(u => {
@@ -159,6 +161,20 @@ export default function Settings() {
               <p className="text-xs text-muted-foreground">Minimize animations across the app</p>
             </div>
             <Switch checked={reduceMotion} onCheckedChange={v => { setReduceMotion(v); updateSetting('reduce_motion', v); }} />
+          </div>
+        </div>
+
+        <div className="toy-card p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Volume2 className="w-4 h-4" style={{ color: 'var(--toy-persimmon)' }} />
+            <h3 className="toy-font font-extrabold text-sm" style={{ color: 'var(--toy-cream)' }}>Toy sounds</h3>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm" style={{ color: 'var(--toy-cream)' }}>Pops, boops and whirrs</p>
+              <p className="text-xs" style={{ color: 'var(--toy-ink-soft)' }}>Short synthesized feedback on taps. Nothing is downloaded or sent.</p>
+            </div>
+            <Switch checked={toySound} onCheckedChange={v => { setToySound(v); setToySoundEnabled(v); }} />
           </div>
         </div>
 

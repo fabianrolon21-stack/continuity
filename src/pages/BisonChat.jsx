@@ -8,6 +8,9 @@ import { PageHeader, EmptyState } from '@/components/MicroAnimations';
 import DendriticScanCard from '@/components/chat/DendriticScanCard';
 import VoiceInputButton from '@/components/device/VoiceInputButton';
 import PermissionNotice from '@/components/device/PermissionNotice';
+import Stamp from '@/components/toybox/Stamp';
+import { TOOL_FAILURE } from '@/lib/toybox/ink';
+import { toyFeedback } from '@/lib/toybox/sound';
 import { Send, Brain, Repeat, Bookmark, Sparkles, Loader2, Zap, Droplet, Heart, ShieldAlert, Lightbulb, ExternalLink, PauseCircle } from 'lucide-react';
 
 const MODE_COLORS = {
@@ -53,10 +56,10 @@ export default function BisonChat() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, processing]);
 
-  const handleSend = async () => {
-    const text = input.trim();
+  const handleSend = async (override) => {
+    const text = (typeof override === 'string' ? override : input).trim();
     if (!text || processing) return;
-    setInput('');
+    if (typeof override !== 'string') setInput('');
     setProcessing(true);
     emit('BISON_CARE_ACTION', { action: 'talk' }, 'BisonChat');
 
@@ -127,7 +130,14 @@ export default function BisonChat() {
       } catch (e) {}
     } catch (e) {
       console.error('[Bison Pipeline Error]', e);
-      setMessages(prev => [...prev, { role: 'bison', text: `Something went wrong: ${e?.message || e}. Please try again.`, mode: 'GROUND' }]);
+      setMessages(prev => [...prev, {
+        role: 'bison',
+        text: TOOL_FAILURE.line,
+        mode: 'GROUND',
+        failed: true,
+        retryText: text,
+        caption: TOOL_FAILURE.caption,
+      }]);
     }
     setProcessing(false);
   };
@@ -158,6 +168,9 @@ export default function BisonChat() {
   return (
     <div className="flex flex-col h-screen-safe lg:h-screen">
       <PageHeader title="Bison" subtitle="Your living companion" accent="hsl(42 63% 55%)" />
+      <div className="px-4 lg:px-10 -mt-2 mb-3 flex items-center gap-2">
+        <Stamp state={processing ? 'buffering' : 'lockedIn'} compact />
+      </div>
 
       <div className="flex-1 overflow-y-auto px-4 lg:px-10 pb-4 space-y-4">
         {messages.length === 0 && (
@@ -170,14 +183,13 @@ export default function BisonChat() {
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[80%] ${msg.role === 'user' ? '' : 'w-full'}`}>
-              <div
-                className={`rounded-2xl px-4 py-3 ${
-                  msg.role === 'user'
-                    ? 'bg-gold/10 text-foreground'
-                    : 'glass text-foreground'
-                }`}
-              >
-                <p className="text-sm whitespace-pre-wrap">{msg.text}</p>
+              {msg.caption && (
+                <p className="toy-font text-[10px] tracking-wide mb-1 opacity-70" style={{ color: 'var(--toy-cream)' }}>
+                  {msg.caption}
+                </p>
+              )}
+              <div className={`toy-bubble ${msg.role === 'user' ? 'toy-bubble-user' : ''} px-4 py-3`}>
+                <p className="text-[13px] leading-relaxed whitespace-pre-wrap" style={{ color: '#1E1626' }}>{msg.text}</p>
                 {msg.role === 'bison' && msg.mode && (
                   <div className="flex items-center gap-2 mt-2 flex-wrap">
                     <span
@@ -214,6 +226,15 @@ export default function BisonChat() {
                   </div>
                 )}
               </div>
+              {msg.failed && (
+                <button
+                  onClick={() => handleSend(msg.retryText)}
+                  disabled={processing}
+                  className="toy-capsule toy-press mt-3 min-h-[44px] px-4 text-[11px] disabled:opacity-40"
+                >
+                  ↻ {TOOL_FAILURE.retry}
+                </button>
+              )}
               {msg.role === 'bison' && msg.dendritic_scan && (
                 <DendriticScanCard scan={msg.dendritic_scan} />
               )}
@@ -260,10 +281,19 @@ export default function BisonChat() {
           </div>
         )}
         {needsState && (
-          <div className="mb-2 flex items-center gap-3 text-[10px] text-muted-foreground">
-            <span className="flex items-center gap-1"><Zap className="w-3 h-3 text-gold" /> {Math.round(needsState.energy)}</span>
-            <span className="flex items-center gap-1"><Droplet className="w-3 h-3 text-sky-accent" /> {Math.round(needsState.hydration)}</span>
-            <span className="flex items-center gap-1"><Heart className="w-3 h-3 text-peach" /> {Math.round(needsState.hunger)}</span>
+          <div className="mb-2 flex items-center gap-1.5">
+            {[
+              { Icon: Zap, value: needsState.energy, color: 'var(--toy-gold)', label: 'energy' },
+              { Icon: Droplet, value: needsState.hydration, color: 'var(--toy-cyan)', label: 'hydration' },
+              { Icon: Heart, value: needsState.hunger, color: 'var(--toy-persimmon)', label: 'fullness' },
+            ].map(({ Icon, value, color, label }) => (
+              <span key={label} className="toy-pip flex items-center gap-1 px-2 py-1" aria-label={`${label} ${Math.round(value)}`}>
+                <Icon className="w-3 h-3" style={{ color }} />
+                <span className="toy-font text-[10px] font-bold tabular-nums" style={{ color: 'var(--toy-cream)' }}>
+                  {Math.round(value)}
+                </span>
+              </span>
+            ))}
           </div>
         )}
         {voiceNotice && (
@@ -271,6 +301,21 @@ export default function BisonChat() {
             <PermissionNotice message={voiceNotice} onDismiss={() => setVoiceNotice(null)} />
           </div>
         )}
+        <div className="mb-2 flex gap-2 overflow-x-auto scrollbar-hide">
+          {[
+            { label: '摸鱼中 — just checking in', text: 'Just checking in. Today was… a day.' },
+            { label: '大脑宕机 — brain fried', text: 'My brain is fried. I cannot think straight.' },
+            { label: '稳住 — locked in', text: 'I need to lock in on one thing today.' },
+          ].map(chip => (
+            <button
+              key={chip.label}
+              onClick={() => { toyFeedback('boop'); setInput(chip.text); }}
+              className="toy-capsule toy-press shrink-0 min-h-[44px] px-3 text-[11px]"
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
         <div className="flex gap-2 items-end">
           <textarea
             value={input}

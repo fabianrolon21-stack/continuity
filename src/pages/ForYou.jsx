@@ -9,6 +9,7 @@ import QuickAccessGrid from '@/components/foryou/QuickAccessGrid';
 import LatestCheckinCard from '@/components/foryou/LatestCheckinCard';
 import BisonGrowthCard from '@/components/foryou/BisonGrowthCard';
 import CognitiveInsights from '@/components/CognitiveInsights';
+import Stamp from '@/components/toybox/Stamp';
 import { Sparkles, ClipboardCheck, Brain, Sprout } from 'lucide-react';
 
 export default function ForYou() {
@@ -49,12 +50,17 @@ export default function ForYou() {
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
   return (
-    <div data-surface="for_you" className="min-h-screen bg-void px-4 lg:px-8 pt-16 lg:pt-8 pb-32">
-      <div className="mx-auto w-full max-w-xl space-y-3">
-        <header className="mb-5">
-          <p className="text-[10px] tracking-[0.22em] text-mint uppercase">For you</p>
-          <h1 className="font-heading text-xl font-semibold text-ink mt-1">{greeting}.</h1>
-          <p className="text-[12px] text-ink-dim mt-1">Your three most-used surfaces, then the rest of today.</p>
+    <div data-surface="for_you" className="min-h-screen px-4 lg:px-8 pt-16 lg:pt-8 pb-32">
+      <div className="mx-auto w-full max-w-xl space-y-3.5">
+        <header className="mb-4 flex items-start justify-between gap-2">
+          <div>
+            <p className="toy-font text-[10px] tracking-[0.22em] uppercase" style={{ color: 'var(--toy-spring)' }}>For you</p>
+            <h1 className="toy-font text-[26px] leading-none font-extrabold mt-1" style={{ color: 'var(--toy-cream)', textShadow: '0 3px 0 var(--toy-outline)' }}>
+              {greeting}.
+            </h1>
+            <p className="text-[12px] mt-1.5" style={{ color: 'var(--toy-ink-soft)' }}>Your three most-used surfaces, then the rest of today.</p>
+          </div>
+          <Stamp state={quickAccess.reason === 'cold_start' ? 'slacking' : 'lockedIn'} compact />
         </header>
 
         <SurfaceCard title="Quick access" icon={Sparkles}>

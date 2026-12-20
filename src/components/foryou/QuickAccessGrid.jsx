@@ -1,56 +1,27 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ClipboardCheck, BookOpen, MessageCircle, Sparkles, Archive, Sprout, Map,
-  Network, Mic, Gamepad2, ShoppingBag, BriefcaseBusiness, ScanEye, Users, Box,
-  ChevronDown, ChevronUp,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import StickerToolCard from '@/components/toybox/StickerToolCard';
+import { toyFeedback } from '@/lib/toybox/sound';
 
 const ICONS = {
-  checkin: ClipboardCheck,
-  clipboard: ClipboardCheck,
-  book: BookOpen,
-  chat: MessageCircle,
-  message: MessageCircle,
-  sparkles: Sparkles,
-  archive: Archive,
-  sprout: Sprout,
-  map: Map,
-  network: Network,
-  mic: Mic,
-  gamepad: Gamepad2,
-  bag: ShoppingBag,
-  briefcase: BriefcaseBusiness,
-  scan: ScanEye,
-  users: Users,
-  box: Box,
+  checkin: '📋', book: '📖', chat: '💬', sparkles: '✨', archive: '🗄️',
+  sprout: '🌱', map: '🗺️', network: '🕸️', mic: '🎙️', gamepad: '🎮',
+  bag: '🛍️', briefcase: '💼', scan: '👁️', users: '👥', box: '🎁',
 };
 
-// The projector's output, rendered. It reorders a menu — nothing more.
+// Top three as collectible stickers. The rest live behind "See all".
 export default function QuickAccessGrid({ tools = [], rest = [], reason }) {
   const [showAll, setShowAll] = useState(false);
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2">
-        {tools.map(tool => {
-          const Icon = ICONS[tool.icon] || Sparkles;
-          return (
-            <Link
-              key={tool.id}
-              to={tool.route}
-              className="rounded-card border border-hairline bg-surface-alt px-2.5 py-3 flex flex-col items-center gap-2 text-center no-tap-highlight transition-colors"
-              style={{ transitionDuration: 'var(--motion-fast)' }}
-            >
-              <Icon className="w-4 h-4 text-mint" />
-              <span className="text-[10px] font-medium text-ink leading-tight">{tool.label}</span>
-            </Link>
-          );
-        })}
+      <div className="grid grid-cols-3 gap-2.5">
+        {tools.map((tool, i) => <StickerToolCard key={tool.id} tool={tool} index={i} />)}
       </div>
-      <p className="text-[10px] text-ink-mute mt-2">
+      <p className="text-[10px] mt-2.5" style={{ color: 'var(--toy-ink-soft)' }}>
         {reason === 'cold_start'
-          ? 'Suggested while Bison learns your rhythm.'
+          ? 'Suggested while Bison learns your rhythm. 摸鱼中 approved.'
           : 'Your three most-used surfaces.'}
       </p>
 
@@ -58,29 +29,36 @@ export default function QuickAccessGrid({ tools = [], rest = [], reason }) {
         <>
           <button
             type="button"
-            onClick={() => setShowAll(v => !v)}
-            className="mt-2 flex items-center gap-1 text-[11px] text-ink-dim hover:text-ink"
+            onClick={() => { toyFeedback('boop'); setShowAll(v => !v); }}
+            className="mt-2 inline-flex items-center gap-1 min-h-[44px] toy-font text-[11px] font-bold focus-visible:outline-none"
+            style={{ color: 'var(--toy-cyan)' }}
           >
-            {showAll ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            {showAll ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             {showAll ? 'Show less' : 'See all'}
           </button>
 
           {showAll && (
-            <div className="mt-2 divide-y divide-hairline">
-              {rest.map(tool => {
-                const Icon = ICONS[tool.icon] || Sparkles;
-                return (
-                  <Link
-                    key={tool.id}
-                    to={tool.route}
-                    className="flex items-center gap-2.5 py-2 no-tap-highlight"
-                  >
-                    <Icon className="w-3.5 h-3.5 text-ink-dim shrink-0" />
-                    <span className="text-[11px] text-ink flex-1">{tool.label}</span>
-                    {tool.count > 0 && <span className="text-[10px] text-ink-mute">{tool.count}</span>}
-                  </Link>
-                );
-              })}
+            <div className="mt-1 space-y-1.5">
+              {rest.map(tool => (
+                <Link
+                  key={tool.id}
+                  to={tool.route}
+                  onClick={() => toyFeedback('pop')}
+                  className="toy-press flex items-center gap-2.5 px-3 py-2.5 no-tap-highlight"
+                  style={{
+                    background: 'var(--toy-panel-hi)',
+                    border: '2.5px solid var(--toy-outline)',
+                    borderRadius: 14,
+                    boxShadow: '0 3px 0 var(--toy-outline)',
+                  }}
+                >
+                  <span className="text-[15px]" aria-hidden="true">{ICONS[tool.icon] || '🎈'}</span>
+                  <span className="toy-font text-[12px] font-bold flex-1" style={{ color: 'var(--toy-cream)' }}>{tool.label}</span>
+                  {tool.count > 0 && (
+                    <span className="text-[10px] font-bold" style={{ color: 'var(--toy-ink-soft)' }}>{tool.count}</span>
+                  )}
+                </Link>
+              ))}
             </div>
           )}
         </>

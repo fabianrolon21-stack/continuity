@@ -23,7 +23,7 @@ export const COPY_FIX = Object.freeze({
   marker: 'copy_migration_v1',
   cardId: 'relationship',
   from: 'I ;like nthiis person very much is a good friend',
-  to: 'I like this person very much; they are a good friend.',
+  to: "I like this person very much; they're a good friend.",
 });
 
 export function scanForMetaLeak(text) {

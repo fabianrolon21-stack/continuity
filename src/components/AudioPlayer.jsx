@@ -160,22 +160,30 @@ export default function AudioPlayer() {
       )}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="flex items-center gap-2 px-3 py-2.5 rounded-full glass shadow-lg transition-all touch-target"
+        aria-label={expanded ? 'Hide audio controls' : 'Show audio controls'}
+        className="toy-press flex items-center gap-2 pl-1.5 pr-3 py-1.5 touch-target no-tap-highlight"
+        style={{
+          background: 'var(--toy-cream)',
+          border: '3px solid var(--toy-outline)',
+          borderRadius: 999,
+          boxShadow: '0 5px 0 var(--toy-outline)',
+        }}
       >
         <button
           onClick={(e) => { e.stopPropagation(); handlePlayPause(); }}
-          className="w-8 h-8 rounded-full bg-gold/15 flex items-center justify-center"
+          aria-label={isPlaying ? 'Pause music' : 'Play music'}
+          className="w-9 h-9 rounded-full flex items-center justify-center toy-press"
+          style={{ background: 'var(--toy-persimmon)', border: '2.5px solid var(--toy-outline)', boxShadow: '0 3px 0 var(--toy-outline)' }}
         >
           {isPlaying
-            ? <Pause className="w-3.5 h-3.5 text-gold" />
-            : <Play className="w-3.5 h-3.5 text-gold" />
+            ? <Pause className="w-3.5 h-3.5" style={{ color: '#1E1626' }} strokeWidth={3} />
+            : <Play className="w-3.5 h-3.5" style={{ color: '#1E1626' }} strokeWidth={3} />
           }
         </button>
-        {volume === 0
-          ? <VolumeX className="w-4 h-4 text-muted-foreground" />
-          : <Volume2 className="w-4 h-4 text-muted-foreground" />
-        }
-        <span className="text-[10px] font-medium text-muted-foreground hidden sm:inline">
+        <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" className={isPlaying ? 'toy-bob' : ''}>
+          <path d="M1 9c2-6 4 4 6-1s4 6 6 0 4 3 6-2" fill="none" stroke="#1E1626" strokeWidth="2.6" strokeLinecap="round" />
+        </svg>
+        <span className="toy-font text-[10px] font-extrabold" style={{ color: '#1E1626' }}>
           {isPlaying ? TRACKS[currentTrack]?.label : 'Music'}
         </span>
       </button>
