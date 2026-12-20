@@ -77,10 +77,11 @@ function toolRef(id) {
   return tool ? { ...tool } : null;
 }
 
-export function rankTopTools(ledger = [], options = {}) {
+// Full ranking: usage count first (what the user actually reaches for),
+// then recency-weighted score, then the most recent use.
+export function rankAllTools(ledger = [], options = {}) {
   const {
     now = Date.now(),
-    limit = 3,
     halfLifeDays = SCORING.halfLifeDays,
     includeAdverse = false,
   } = options;
@@ -90,11 +91,10 @@ export function rankTopTools(ledger = [], options = {}) {
     if (!event || !TOOL_IDS.has(event.toolId)) continue; // allowlist only
     const at = new Date(event.at).getTime();
     if (Number.isNaN(at)) continue;
-    const current = byTool.get(event.toolId) || { toolId: event.toolId, score: 0, lastUsed: 0, lastAdverse: false, seen: 0 };
+    const current = byTool.get(event.toolId) || { toolId: event.toolId, score: 0, count: 0, lastUsed: 0, lastAdverse: false };
     const ageDays = Math.max(0, (now - at) / 86400000);
-    const weight = Math.exp((-Math.LN2 * ageDays) / halfLifeDays);
-    current.score += weight;
-    current.seen += 1;
+    current.score += Math.exp((-Math.LN2 * ageDays) / halfLifeDays);
+    current.count += 1;
     if (at >= current.lastUsed) {
       current.lastUsed = at;
       current.lastAdverse = !!event.adverse;
@@ -102,35 +102,45 @@ export function rankTopTools(ledger = [], options = {}) {
     byTool.set(event.toolId, current);
   }
 
-  const ranked = Array.from(byTool.values())
+  return Array.from(byTool.values())
     // A tool whose latest invocation failed is not laundered into a shortcut.
     .filter(row => includeAdverse || !row.lastAdverse)
     .sort((a, b) => (
-      b.score - a.score
+      b.count - a.count
+      || b.score - a.score
       || b.lastUsed - a.lastUsed
       || (a.toolId < b.toolId ? -1 : a.toolId > b.toolId ? 1 : 0)
     ))
-    .slice(0, limit)
-    .map(row => ({ toolId: row.toolId, score: Number(row.score.toFixed(6)) }));
+    .map(row => ({ toolId: row.toolId, count: row.count, score: Number(row.score.toFixed(6)) }));
+}
 
-  return ranked;
+export function rankTopTools(ledger = [], options = {}) {
+  const limit = options.limit ?? SCORING.limit;
+  return rankAllTools(ledger, options).slice(0, limit);
 }
 
 export function projectQuickAccess(ledger = readLedger(), options = {}) {
-  const ranked = rankTopTools(ledger, options);
+  const ranked = rankAllTools(ledger, options);
+  const counts = new Map(ranked.map(row => [row.toolId, row.count]));
   const distinct = new Set(ledger.filter(e => e && TOOL_IDS.has(e.toolId)).map(e => e.toolId));
 
-  if (distinct.size < 3 || ranked.length < 3) {
-    return {
-      top: COLD_START.map(toolRef).filter(Boolean),
-      reason: 'cold_start',
-    };
-  }
+  // Cold start: three suggested surfaces until the user's own rhythm shows up.
+  const useUsage = distinct.size >= 3 && ranked.length >= 3;
+  const topIds = useUsage
+    ? ranked.slice(0, SCORING.limit).map(row => row.toolId)
+    : [...COLD_START];
 
-  return {
-    top: ranked.map(row => toolRef(row.toolId)).filter(Boolean),
-    reason: 'usage',
-  };
+  const top = topIds
+    .map(toolRef)
+    .filter(Boolean)
+    .map(tool => ({ ...tool, count: counts.get(tool.id) || 0 }));
+
+  const rest = KNOWN_TOOLS
+    .filter(tool => !topIds.includes(tool.id))
+    .map(tool => ({ ...tool, count: counts.get(tool.id) || 0 }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+  return { top, rest, reason: useUsage ? 'usage' : 'cold_start' };
 }
 
 // The state shape handed to Bison and to the For You surface.
@@ -142,5 +152,5 @@ export function buildForYouState() {
   } catch (e) {
     violations.push(e.message);
   }
-  return { top: projection.top, reason: projection.reason, violations };
+  return { top: projection.top, rest: projection.rest, reason: projection.reason, violations };
 }

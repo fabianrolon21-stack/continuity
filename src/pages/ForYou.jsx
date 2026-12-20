@@ -12,7 +12,7 @@ import CognitiveInsights from '@/components/CognitiveInsights';
 import { Sparkles, ClipboardCheck, Brain, Sprout } from 'lucide-react';
 
 export default function ForYou() {
-  const [quickAccess, setQuickAccess] = useState({ top: [], reason: 'cold_start' });
+  const [quickAccess, setQuickAccess] = useState({ top: [], rest: [], reason: 'cold_start' });
   const [latestCheckin, setLatestCheckin] = useState(null);
   const [cognitiveContext, setCognitiveContext] = useState(null);
   const [faceState, setFaceState] = useState(null);
@@ -58,7 +58,7 @@ export default function ForYou() {
         </header>
 
         <SurfaceCard title="Quick access" icon={Sparkles}>
-          <QuickAccessGrid tools={quickAccess.top} reason={quickAccess.reason} />
+          <QuickAccessGrid tools={quickAccess.top} rest={quickAccess.rest} reason={quickAccess.reason} />
         </SurfaceCard>
 
         <SurfaceCard title="Latest check-in" icon={ClipboardCheck}>

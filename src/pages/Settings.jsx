@@ -12,6 +12,8 @@ import PerformanceModeSelector from '@/components/world/PerformanceModeSelector'
 import LiteracyToolsPanel from '@/components/settings/LiteracyToolsPanel';
 import AutonomyPanel from '@/components/settings/AutonomyPanel';
 import AwarenessPanel from '@/components/settings/AwarenessPanel';
+import ConnectorsPanel from '@/components/settings/ConnectorsPanel';
+import DeviceAccessPanel from '@/components/settings/DeviceAccessPanel';
 
 const LANGUAGES = [
   { code: 'en', label: 'English' },
@@ -330,6 +332,10 @@ export default function Settings() {
           <p className="text-xs text-muted-foreground mb-3">The external communication firewall, consent categories, and a full record of every outbound request.</p>
           <LocalFirstBadge />
         </div>
+
+        <ConnectorsPanel />
+
+        <DeviceAccessPanel />
 
         <LiteracyToolsPanel />
 

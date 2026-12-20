@@ -5,7 +5,8 @@ import { base44 } from '@/api/base44Client';
 import { Settings, Coins } from 'lucide-react';
 import { findHub, visibleSections } from '@/lib/navigation';
 import { assertTabInvariant } from '@/lib/bison/sanctuary/tabCoalescer';
-import { recordInvocation, toolIdForRoute } from '@/lib/bison/sanctuary/forYouProjector';
+import { recordInvocation, toolIdForRoute, KNOWN_TOOLS } from '@/lib/bison/sanctuary/forYouProjector';
+import { syncToolUsage } from '@/lib/telemetry/toolUsage';
 import SidebarNav from '@/components/nav/SidebarNav';
 import MobileNav from '@/components/nav/MobileNav';
 import SectionNav from '@/components/nav/SectionNav';
@@ -39,7 +40,11 @@ export default function Layout() {
     recordInteraction();
     assertTabInvariant();
     const toolId = toolIdForRoute(location.pathname);
-    if (toolId) recordInvocation({ toolId });
+    if (toolId) {
+      recordInvocation({ toolId });
+      const label = KNOWN_TOOLS.find(t => t.id === toolId)?.label;
+      syncToolUsage(toolId, label);
+    }
     const stopLoop = startPresenceLoop(() => ({ userActive: true }));
     const persistInterval = setInterval(() => { getPresenceState(); }, 60000);
     return () => { stopLoop(); clearInterval(persistInterval); };

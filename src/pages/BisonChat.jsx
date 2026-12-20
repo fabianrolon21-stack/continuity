@@ -6,6 +6,8 @@ import { awardTokens } from '@/lib/tokens';
 import { emit } from '@/lib/events/eventBus';
 import { PageHeader, EmptyState } from '@/components/MicroAnimations';
 import DendriticScanCard from '@/components/chat/DendriticScanCard';
+import VoiceInputButton from '@/components/device/VoiceInputButton';
+import PermissionNotice from '@/components/device/PermissionNotice';
 import { Send, Brain, Repeat, Bookmark, Sparkles, Loader2, Zap, Droplet, Heart, ShieldAlert, Lightbulb, ExternalLink, PauseCircle } from 'lucide-react';
 
 const MODE_COLORS = {
@@ -27,6 +29,7 @@ export default function BisonChat() {
   const [needsState, setNeedsState] = useState(null);
   const [backupReminder, setBackupReminder] = useState(false);
   const [threatNotification, setThreatNotification] = useState(null);
+  const [voiceNotice, setVoiceNotice] = useState(null);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -263,6 +266,11 @@ export default function BisonChat() {
             <span className="flex items-center gap-1"><Heart className="w-3 h-3 text-peach" /> {Math.round(needsState.hunger)}</span>
           </div>
         )}
+        {voiceNotice && (
+          <div className="mb-2">
+            <PermissionNotice message={voiceNotice} onDismiss={() => setVoiceNotice(null)} />
+          </div>
+        )}
         <div className="flex gap-2 items-end">
           <textarea
             value={input}
@@ -277,6 +285,11 @@ export default function BisonChat() {
             rows={1}
             className="flex-1 glass rounded-xl px-4 py-3 text-base resize-none focus:outline-none focus:ring-1 focus:ring-gold/40 min-h-[48px] max-h-32"
             style={{ color: 'hsl(40 20% 92%)' }}
+          />
+          <VoiceInputButton
+            disabled={processing}
+            onTranscript={(text) => setInput(prev => (prev.trim() ? `${prev.trim()} ${text}` : text))}
+            onNotice={setVoiceNotice}
           />
           <button
             onClick={handleSend}
