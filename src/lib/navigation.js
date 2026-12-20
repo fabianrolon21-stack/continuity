@@ -1,4 +1,4 @@
-import { Home, MessageCircle, BookOpen, Sprout, UserRound, ClipboardCheck, Archive, Sparkles, BriefcaseBusiness, Network, ScanEye, Brain, Map, Mic, Gamepad2, ShoppingBag, Users, Lock, Settings, Eye, Shield } from 'lucide-react';
+import { Home, MessageCircle, BookOpen, Sprout, UserRound, ClipboardCheck, Archive, Sparkles, BriefcaseBusiness, Network, ScanEye, Brain, Map, Mic, Gamepad2, ShoppingBag, Users, Lock, Settings, Eye, Shield, Box } from 'lucide-react';
 
 // Five hubs. Every existing route lives inside exactly one hub — nothing is lost,
 // it is simply gathered. Each hub has an accent and an ordered set of sections.
@@ -24,6 +24,7 @@ export const HUBS = [
       { path: '/journal', label: 'Entries', icon: Archive, hidden: true },
       { path: '/archives', label: 'Archives', icon: Archive },
       { path: '/insights', label: 'Insights', icon: Sparkles },
+      { path: '/compression-box', label: 'Compression', icon: Box },
     ],
   },
   {

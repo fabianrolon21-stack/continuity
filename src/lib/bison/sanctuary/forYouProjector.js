@@ -34,6 +34,7 @@ export const KNOWN_TOOLS = Object.freeze([
   { id: 'mirror', label: 'Mirror', route: '/mirror', icon: 'scan' },
   { id: 'simulation', label: 'Simulation', route: '/simulation', icon: 'network' },
   { id: 'community', label: 'Community', route: '/community', icon: 'users' },
+  { id: 'compression_box', label: 'Compression', route: '/compression-box', icon: 'box' },
 ]);
 
 const TOOL_IDS = new Set(KNOWN_TOOLS.map(t => t.id));

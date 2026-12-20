@@ -226,6 +226,12 @@
   .bg-mint { background-color: var(--mint); }
   .border-mint { border-color: var(--mint); }
   .text-gold-2083 { color: var(--gold-2083); }
+  .bg-gold-2083 { background-color: var(--gold-2083); }
+  .text-danger-2083 { color: var(--danger-2083); }
+  .bg-danger-2083 { background-color: var(--danger-2083); }
+  .border-danger-2083 { border-color: var(--danger-2083); }
+  .text-void { color: var(--void); }
+  .bg-ink-dim { background-color: var(--ink-dim); }
   .rounded-card { border-radius: var(--radius-card); }
   .rounded-pill { border-radius: var(--radius-pill); }
   .rounded-input { border-radius: var(--radius-input); }

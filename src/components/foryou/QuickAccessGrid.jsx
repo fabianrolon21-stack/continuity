@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
   ClipboardCheck, BookOpen, MessageCircle, Sparkles, Archive, Sprout, Map,
-  Network, Mic, Gamepad2, ShoppingBag, BriefcaseBusiness, ScanEye, Users,
+  Network, Mic, Gamepad2, ShoppingBag, BriefcaseBusiness, ScanEye, Users, Box,
 } from 'lucide-react';
 
 const ICONS = {
@@ -20,6 +20,7 @@ const ICONS = {
   briefcase: BriefcaseBusiness,
   scan: ScanEye,
   users: Users,
+  box: Box,
 };
 
 // The projector's output, rendered. It reorders a menu — nothing more.

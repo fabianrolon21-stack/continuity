@@ -1,0 +1,57 @@
+{
+  "name": "PhilosophyNode",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "thinker": {
+      "type": "string"
+    },
+    "era": {
+      "type": "string"
+    },
+    "claim": {
+      "type": "string"
+    },
+    "relationship_to_randomness": {
+      "type": "string"
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "title",
+    "thinker",
+    "claim",
+    "relationship_to_randomness"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

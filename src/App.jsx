@@ -30,6 +30,7 @@ import Simulation from '@/pages/Simulation';
 import BisonWork from '@/pages/BisonWork';
 import ContinuityEngine from '@/pages/ContinuityEngine';
 import Mirror from '@/pages/Mirror';
+import CompressionBox from '@/pages/CompressionBox';
 import '@/lib/bison/runtime/autonomousWorker';
 import '@/lib/bison/kernel/boot';
 // Add page imports here
@@ -86,6 +87,7 @@ const AuthenticatedApp = () => {
         <Route path="/work" element={<BisonWork />} />
         <Route path="/continuity" element={<ContinuityEngine />} />
         <Route path="/mirror" element={<Mirror />} />
+        <Route path="/compression-box" element={<CompressionBox />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>

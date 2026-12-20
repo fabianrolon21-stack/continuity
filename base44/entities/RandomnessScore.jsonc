@@ -1,0 +1,98 @@
+{
+  "name": "RandomnessScore",
+  "type": "object",
+  "properties": {
+    "sequence_id": {
+      "type": "string"
+    },
+    "observer_budget_id": {
+      "type": "string"
+    },
+    "observer_label": {
+      "type": "string"
+    },
+    "compressibility_ratio": {
+      "type": "number"
+    },
+    "description_bits": {
+      "type": "number"
+    },
+    "predictability_estimate": {
+      "type": "number"
+    },
+    "label": {
+      "type": "string",
+      "enum": [
+        "random",
+        "weakly_predictable",
+        "partially_predictable",
+        "deterministic"
+      ],
+      "enumColors": [
+        "red",
+        "yellow",
+        "blue",
+        "green"
+      ]
+    },
+    "mechanism": {
+      "type": "string",
+      "enum": [
+        "none",
+        "rule",
+        "storage"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "purple"
+      ]
+    }
+  },
+  "required": [
+    "sequence_id",
+    "observer_budget_id",
+    "label"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}
