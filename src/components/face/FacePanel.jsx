@@ -111,7 +111,7 @@ export default function FacePanel({ state: initial, onChange, frameless = false 
       </div>
 
       <p className="text-[10px] text-muted-foreground/70 mt-3">
-        Growth is a progression layer: it changes how Bison presents itself and which features are unlocked. It never changes safety, privacy, or your authority.
+        Phase {state.phase} {cfg.label} — fed, slightly smug, and ready to lock in (or slack off).
       </p>
     </div>
   );

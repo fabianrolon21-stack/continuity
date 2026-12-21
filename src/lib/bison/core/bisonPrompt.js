@@ -161,6 +161,7 @@ export function buildBisonPrompt(userInput, state, recurrence, mode, recentHisto
   addCtx('identity', 'LOW', phaseContext.identityContext, 'Identity context', null);
   addCtx('ecological', 'LOW', phaseContext.ecologicalContext, 'Ecological context', null);
   addCtx('constitutional', 'CRITICAL', phaseContext.constitutionalContext, 'Constitutional guardrails', null);
+  addCtx('toolkit', 'HIGH', phaseContext.toolkitContext, 'Bison toolkit, current screen and permissions', null);
   addCtx('worldAwareness', 'CRITICAL', phaseContext.worldAwarenessContext, 'World awareness — critical infrastructure', null);
   addCtx('adaptation', 'LOW', phaseContext.adaptationContext, 'User adaptation', null);
   addCtx('fairness', 'LOW', phaseContext.fairnessContext, 'Fairness analysis', 'adaptation');

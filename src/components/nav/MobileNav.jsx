@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MessageCircle, Sparkles, BookOpen } from 'lucide-react';
+import { MessageCircle, Sparkles, BookOpen, LayoutGrid } from 'lucide-react';
 import { TABS, resolveActiveTab } from '@/lib/bison/sanctuary/tabCoalescer';
 import { toyFeedback } from '@/lib/toybox/sound';
 
 const ICONS = { bison: MessageCircle, for_you: Sparkles, reflect: BookOpen };
 
 // Exactly three tabs. The invariant is enforced in tabCoalescer, not here.
-export default function MobileNav({ pathname }) {
+export default function MobileNav({ pathname, onOpenDrawer }) {
   const activeTab = resolveActiveTab(pathname);
 
   return (
@@ -53,6 +53,16 @@ export default function MobileNav({ pathname }) {
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => { toyFeedback('boop'); onOpenDrawer?.(); }}
+          aria-label="More screens"
+          className="relative flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[44px] toy-press no-tap-highlight"
+          style={{ borderRadius: 999, border: '2.5px solid transparent' }}
+        >
+          <LayoutGrid className="w-[18px] h-[18px]" strokeWidth={2.6} style={{ color: 'var(--toy-ink-soft)' }} />
+          <span className="toy-font text-[10px] font-extrabold" style={{ color: 'var(--toy-ink-soft)' }}>More</span>
+        </button>
       </div>
     </nav>
   );

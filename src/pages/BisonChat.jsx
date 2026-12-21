@@ -9,9 +9,10 @@ import DendriticScanCard from '@/components/chat/DendriticScanCard';
 import VoiceInputButton from '@/components/device/VoiceInputButton';
 import PermissionNotice from '@/components/device/PermissionNotice';
 import Stamp from '@/components/toybox/Stamp';
+import ToolkitSheet from '@/components/bison/ToolkitSheet';
 import { TOOL_FAILURE } from '@/lib/toybox/ink';
 import { toyFeedback } from '@/lib/toybox/sound';
-import { Send, Brain, Repeat, Bookmark, Sparkles, Loader2, Zap, Droplet, Heart, ShieldAlert, Lightbulb, ExternalLink, PauseCircle } from 'lucide-react';
+import { Send, Brain, Repeat, Bookmark, Sparkles, Loader2, Zap, Droplet, Heart, ShieldAlert, Lightbulb, ExternalLink, PauseCircle, Wrench } from 'lucide-react';
 
 const MODE_COLORS = {
   REFLECT: 'hsl(265 41% 64%)',
@@ -33,6 +34,7 @@ export default function BisonChat() {
   const [backupReminder, setBackupReminder] = useState(false);
   const [threatNotification, setThreatNotification] = useState(null);
   const [voiceNotice, setVoiceNotice] = useState(null);
+  const [toolkitOpen, setToolkitOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -166,9 +168,27 @@ export default function BisonChat() {
   }
 
   return (
-    <div className="flex flex-col h-screen-safe lg:h-screen">
-      <PageHeader title="Bison" subtitle="Your living companion" accent="hsl(42 63% 55%)" />
-      <div className="px-4 lg:px-10 -mt-2 mb-3 flex items-center gap-2">
+    <div className="flex flex-col -mb-32 lg:-mb-0 h-[calc(100dvh-58px-env(safe-area-inset-top))] lg:h-[calc(100vh-58px)]">
+      <div className="px-4 lg:px-10 pt-2 pb-2 flex items-center gap-3">
+        <div
+          className={`shrink-0 w-12 h-12 flex items-center justify-center ${processing ? 'toy-wobble' : 'toy-breathe'}`}
+          style={{ background: 'var(--toy-spring)', border: '3px solid var(--toy-outline)', borderRadius: 16, boxShadow: '0 3px 0 var(--toy-outline)' }}
+          aria-hidden="true"
+        >
+          <svg width="30" height="26" viewBox="0 0 30 26">
+            <path d="M4 8c0-3 3-5 5-5M26 8c0-3-3-5-5-5" stroke="#0A0610" strokeWidth="3" fill="none" strokeLinecap="round" />
+            <ellipse cx="15" cy="15" rx="11" ry="9" fill="#FBF3E2" stroke="#0A0610" strokeWidth="3" />
+            <circle cx="11" cy="14" r="1.6" fill="#0A0610" />
+            <circle cx="19" cy="14" r="1.6" fill="#0A0610" />
+            <path d="M12 18.5h6" stroke="#0A0610" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="toy-font text-[16px] font-extrabold leading-none" style={{ color: 'var(--toy-cream)' }}>Bison</p>
+          <p className="text-[11px] mt-1 truncate" style={{ color: 'var(--toy-ink-soft)' }}>
+            {processing ? 'thinking, hold on' : 'awake and slightly smug'}
+          </p>
+        </div>
         <Stamp state={processing ? 'buffering' : 'lockedIn'} compact />
       </div>
 
@@ -264,7 +284,7 @@ export default function BisonChat() {
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="px-4 lg:px-10 pb-safe lg:pb-6 pt-2">
+      <div className="px-4 lg:px-10 pt-2 pb-[calc(var(--nav-height)+12px)] lg:pb-6">
         {threatNotification && (
           <div className="mb-2 glass rounded-xl px-4 py-2 flex items-center justify-between text-xs border border-peach/30">
             <span className="flex items-center gap-2 text-peach">
@@ -310,13 +330,22 @@ export default function BisonChat() {
             <button
               key={chip.label}
               onClick={() => { toyFeedback('boop'); setInput(chip.text); }}
-              className="toy-capsule toy-press shrink-0 min-h-[44px] px-3 text-[11px]"
+              className="toy-capsule toy-press shrink-0 whitespace-nowrap min-h-[44px] px-3 text-[11px]"
             >
               {chip.label}
             </button>
           ))}
         </div>
         <div className="flex gap-2 items-end">
+          <button
+            type="button"
+            onClick={() => { toyFeedback('boop'); setToolkitOpen(true); }}
+            aria-label="Bison's tools"
+            className="toy-press w-12 h-12 shrink-0 flex items-center justify-center no-tap-highlight"
+            style={{ background: 'var(--toy-cream)', border: '3px solid var(--toy-outline)', borderRadius: 14, boxShadow: '0 4px 0 var(--toy-outline)' }}
+          >
+            <Wrench className="w-4 h-4" style={{ color: '#1E1626' }} strokeWidth={2.8} />
+          </button>
           <textarea
             value={input}
             onChange={e => setInput(e.target.value)}
@@ -328,8 +357,8 @@ export default function BisonChat() {
             }}
             placeholder="Share what's on your mind..."
             rows={1}
-            className="flex-1 glass rounded-xl px-4 py-3 text-base resize-none focus:outline-none focus:ring-1 focus:ring-gold/40 min-h-[48px] max-h-32"
-            style={{ color: 'hsl(40 20% 92%)' }}
+            className="flex-1 px-4 py-3 text-base resize-none focus:outline-none min-h-[48px] max-h-32"
+            style={{ background: 'var(--toy-cream)', color: '#1E1626', border: '3px solid var(--toy-outline)', borderRadius: 14, boxShadow: 'inset 0 2px 0 rgba(10,6,16,0.14)' }}
           />
           <VoiceInputButton
             disabled={processing}
@@ -339,12 +368,14 @@ export default function BisonChat() {
           <button
             onClick={handleSend}
             disabled={!input.trim() || processing}
-            className="w-12 h-12 rounded-xl bg-gold text-background flex items-center justify-center disabled:opacity-30 transition-opacity shrink-0"
+            className="toy-press w-12 h-12 flex items-center justify-center disabled:opacity-40 shrink-0 no-tap-highlight"
+            style={{ background: 'var(--toy-persimmon)', border: '3px solid var(--toy-outline)', borderRadius: 14, boxShadow: '0 4px 0 var(--toy-outline)' }}
           >
-            <Send className="w-4 h-4" />
+            <Send className="w-4 h-4" style={{ color: '#1E1626' }} strokeWidth={3} />
           </button>
         </div>
       </div>
+      <ToolkitSheet open={toolkitOpen} onClose={() => setToolkitOpen(false)} />
     </div>
   );
 }

@@ -66,7 +66,7 @@ const AuthenticatedApp = () => {
         <Route path="/" element={<Navigate to="/for-you" replace />} />
         <Route path="/for-you" element={<ForYou />} />
         <Route path="/sanctuary" element={<Sanctuary />} />
-        <Route path="/grow" element={<Navigate to="/for-you" replace />} />
+        <Route path="/grow" element={<Navigate to="/garden" replace />} />
         <Route path="/you" element={<Navigate to="/settings" replace />} />
         <Route path="/bison" element={<BisonChat />} />
         <Route path="/checkin" element={<CheckIn />} />

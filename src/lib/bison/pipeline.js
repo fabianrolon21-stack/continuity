@@ -92,6 +92,7 @@ import { runLivedSystems, addLivedContextSections } from './lived/livedSystemBri
 import { sanitizeBisonVoice } from './language/consentLanguageGuard';
 import { recordOrigin } from './hygiene/dataOriginTracker';
 import { buildBisonPrompt } from './core/bisonPrompt';
+import { buildToolkitContextString } from './tools/toolRegistry';
 import { sanitizeOutput, stripContinuityClaims, FORBIDDEN_OUTPUT_TOKENS } from './pipeline/outputSanitizer';
 import { enforceConsentFloor } from './language/consentLanguageFloor';
 import { shouldSurfaceAdvisory } from './signals/signalGate';
@@ -969,6 +970,9 @@ async function runPipeline(userInput, recentHistory = [], options = {}) {
     epistemicTriangulationContext: masterSystems?.contexts.epistemic || null,
     faceContext,
     forYou: state.forYou || null,
+    toolkitContext: buildToolkitContextString({
+      pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+    }),
     sensoraContext: state.sensora ? buildProgramContextString() : null,
     exoskeletonContext: exoskeletonAnalysis ? buildExoskeletonContextString(exoskeletonAnalysis) : null,
     ecosystemContext: ecosystemObservation ? buildEcosystemContextString(ecosystemObservation) : null,
