@@ -80,7 +80,7 @@ function valley(c){
   if(r()<.31){box(x-1,y-2,3,2,["#ffc977","#af8df1","#ec7ba0","#faffab"][i%4]);box(x,y-3,1,2,"#fff4ba")}
  }
 }
-const Scenery=memo(function Scenery({sky}){
+const Scenery=memo(/** @param {{sky:string}} p */ function Scenery({sky}){
  const canvas=useRef(null);
  useEffect(()=>{
   const draw=()=>valley(canvas.current);
@@ -91,7 +91,7 @@ const Scenery=memo(function Scenery({sky}){
 });
 
 // A front-facing calf with a raised shoulder, tufted tail, two horns and hoof joints.
-const Fur=memo(function Fur({face=false,eyes="open"}){
+const Fur=memo(/** @param {{face?:boolean,eyes?:string}} p */ function Fur({face=false,eyes="open"}){
  return <svg className="calf" aria-hidden="true" viewBox={face?"1 3 50 39":"0 0 64 52"} shapeRendering="crispEdges">
  {!face&&<>
  <g className="tail">
@@ -157,7 +157,7 @@ const ART={
  pet:["............","..rr..rr....",".rhrrrrrr...","rhrrrrrrrs..","rrrrrrrrrs..",".rrrrrrss...","..rrrrss....","...rrss.....","....rs......"]
 };
 const PALETTE={d:"#94502e",D:"#432435",g:"#a9eb60",l:"#57954a",r:"#ff585c",s:"#ba384a",h:"#ffddbe",w:"#f6ffef",a:"#73dbff",b:"#4386ec",y:"#ffdb71",o:"#df9148",p:"#a092fa"};
-const Sprite=memo(function Sprite({id}){
+const Sprite=memo(/** @param {{id:string}} p */ function Sprite({id}){
  return <svg viewBox="0 0 12 12" className="spr" aria-hidden="true" shapeRendering="crispEdges">
  {ART[id].map((row,y)=>[...row].map((k,x)=>k!=="."&&<rect key={x} x={x} y={y} width="1" height="1" fill={PALETTE[k]}/>))}
  </svg>
@@ -186,7 +186,7 @@ export default function Sanctuary({z,w,active,auto,setAuto,sky,changeSky,move,co
  <div className="bodyJoint" key={active?.id}><Fur eyes={sleep||active&&k!=="ball"&&k!=="disc"?"shut":"open"}/></div>
  {sleep&&<b className="zzz">Z z z</b>}
  {active&&<div key={"b"+active.id} className="gift"><Sprite id={k}/></div>}
- {active&&<div key={"s"+active.id} className="burst">{[0,1,2,3,4,5].map(i=><b key={i} style={{"--dx":(i%2?-1:1)*(55+i*11)+"px","--dy":-35-(i*37)%85+"px"}}>{i%3?"✦":"♥"}</b>)}</div>}
+ {active&&<div key={"s"+active.id} className="burst">{[0,1,2,3,4,5].map(i=><b key={i} style={{fontWeight:600,...{"--dx":(i%2?-1:1)*(55+i*11)+"px","--dy":-35-(i*37)%85+"px"}}}>{i%3?"✦":"♥"}</b>)}</div>}
  </button>
  <div className="sceneFoot">
  <div className="xp"><b>LV. {pad(1+Math.floor(w.xp/100))}</b><span><i style={{width:(w.xp%100)+"%"}}/></span>{w.xp%100} XP</div>
@@ -199,7 +199,7 @@ export default function Sanctuary({z,w,active,auto,setAuto,sky,changeSky,move,co
  <div className="care">
  <div className="space"><div className="row"><h2>Bison</h2><span className="mood">{feel}</span></div>
  <button className="autos" role="switch" aria-checked={auto} onClick={()=>setAuto(!auto)}>{t("Auto-care","自动照料")} <i/></button></div>
- <div className="meters">{VITALS.map(([I,en,cn,color],i)=><div className="meter" key={en} style={{"--v":color}}>
+ <div className="meters">{VITALS.map(([I,en,cn,color],i)=><div className="meter" key={String(en)} style={{opacity:1,...{"--v":color}}}>
  <span><I size={16}/>{t(en,cn)}</span><div className="track"><i style={{width:s[i]+"%"}}/></div><b>{Math.round(s[i])}%</b></div>)}</div>
  <div className="items">{[["apple",t("Feed","喂食"),"feed"],["water",t("Water","喝水")],["ball",t("Play","玩耍"),"play"],["rest",t("Rest","休息")]].map(([id,label,menu])=>
  <button key={id} aria-expanded={menu?tray===menu:undefined} onClick={()=>menu?setTray(tray===menu?"":menu):choose(id)}><Sprite id={id}/>{label}</button>)}</div>
