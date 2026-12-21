@@ -34,6 +34,8 @@ import Sanctuary from '@/pages/Sanctuary';
 import CompressionBox from '@/pages/CompressionBox';
 import '@/lib/bison/runtime/autonomousWorker';
 import '@/lib/bison/kernel/boot';
+import { lazy, Suspense } from 'react';
+const BisonStudio = lazy(() => import('@/pages/BisonStudio'));
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -62,6 +64,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Routes>
+      <Route path="/bison-studio" element={<Suspense fallback={<p role="status">Loading Bison…</p>}><BisonStudio /></Suspense>} />
       <Route element={<Layout />}>
         <Route path="/" element={<Navigate to="/for-you" replace />} />
         <Route path="/for-you" element={<ForYou />} />
