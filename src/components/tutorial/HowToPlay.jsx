@@ -2,18 +2,40 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, ChevronRight, ChevronLeft } from 'lucide-react';
-import Stamp from '@/components/toybox/Stamp';
+import { BisonLogo, ClarityBadge } from '@/components/brand/BisonLogo';
 import { toyFeedback } from '@/lib/toybox/sound';
 
 const KEY = 'bison.howto.v1';
 
 const STEPS = [
-  { icon: '🔒', title: 'You are local', body: 'The sticker up top says it plainly. Nothing leaves this device unless you open a channel yourself.', route: '/privacy', cta: 'See the firewall' },
-  { icon: '✨', title: 'For You is your shelf', body: 'Three cards you actually reach for, then the toy grid. Every tile leads somewhere.', route: '/for-you', cta: 'Back to the shelf' },
-  { icon: '📋', title: 'Check in, then feed', body: 'Log how today feels. Bison reacts, and Feed or Play pushes the growth loop forward.', route: '/checkin', cta: 'Log a check-in' },
-  { icon: '📖', title: 'Reflect has four doors', body: 'Relationships, journal, sensory and the secret panel. All private, all yours.', route: '/reflect', cta: 'Open Reflect' },
-  { icon: '💬', title: 'Bison plus the toolkit', body: 'Chat with the mascot, tap the tool belt, and the Toolkit lists every tool with a Try button.', route: '/bison', cta: 'Say hello' },
-  { icon: '🎁', title: 'Sound and memory', body: 'The cassette in the header holds music and toy sounds. Compression and Archives keep what you choose to keep.', route: '/compression-box', cta: 'Try compression' },
+  {
+    icon: '📋',
+    title: 'Check-in & Journal hold the dilemma',
+    body: 'Say how today feels and what you are weighing. Both write to one shared decision record, so every other hub already knows the choice.',
+    route: '/checkin',
+    cta: 'Log a check-in',
+  },
+  {
+    icon: '👁️',
+    title: 'Mirror & Compression split it open',
+    body: 'Mirror names the bias and the mood behind the call. Compression turns the dilemma into two honest options and shows the tradeoff.',
+    route: '/mirror',
+    cta: 'Open Mirror',
+  },
+  {
+    icon: '🦬',
+    title: 'Sanctuary lets Bison react',
+    body: 'Feed, play and care in the room. Bison chews, jumps and blinks, and answers with guidance tied to the dilemma you are holding. Care raises Clarity and Trust.',
+    route: '/sanctuary',
+    cta: 'Enter the room',
+  },
+  {
+    icon: '✨',
+    title: 'Insights, Garden & Toolkit remember',
+    body: 'Every choice feeds your pattern view, the habit garden and the decision frameworks in the toolkit, so the next call is faster.',
+    route: '/insights',
+    cta: 'See your patterns',
+  },
 ];
 
 export default function HowToPlay() {
@@ -56,11 +78,18 @@ export default function HowToPlay() {
               <X className="w-3.5 h-3.5" style={{ color: '#1E1626' }} strokeWidth={3} />
             </button>
 
-            <div className="flex items-center gap-2 mb-3">
-              <Stamp state={last ? 'peak' : 'lockedIn'} compact />
-              <span className="toy-font text-[10px] tracking-[0.18em] uppercase" style={{ color: 'var(--toy-ink-soft)' }}>
-                How to play · {step + 1}/{STEPS.length}
-              </span>
+            <div className="flex items-center gap-2 mb-3 pr-9">
+              <BisonLogo size={34} />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="toy-font text-[13px] font-extrabold leading-none" style={{ color: 'var(--toy-cream)' }}>BISON</span>
+                  <span className="text-[9px] leading-none" style={{ color: 'var(--toy-ink-soft)' }}>•</span>
+                  <ClarityBadge compact />
+                </div>
+                <span className="toy-font text-[9px] tracking-[0.16em] uppercase" style={{ color: 'var(--toy-ink-soft)' }}>
+                  How to decide · {step + 1}/{STEPS.length}
+                </span>
+              </div>
             </div>
 
             <div className="text-[38px] leading-none mb-2 toy-breathe" aria-hidden="true">{current.icon}</div>

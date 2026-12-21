@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Lock, Globe, ShieldAlert, Settings, Music2, HelpCircle } from 'lucide-react';
 import { loadPolicy, connectivityState } from '@/lib/bison/privacy/firewallPolicy';
 import ToySheet from '@/components/toybox/ToySheet';
+import { BisonWordmark } from '@/components/brand/BisonLogo';
 import MusicSheet from '@/components/shell/MusicSheet';
 import { toyFeedback } from '@/lib/toybox/sound';
 
@@ -43,34 +44,37 @@ export default function GameHud() {
         }}
       >
         <div className="h-[58px] px-3 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => { toyFeedback('boop'); setPrivacyOpen(true); }}
-            className="toy-press inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 no-tap-highlight"
-            style={{ background: conf.tone, color: conf.fg, border: '2.5px solid var(--toy-outline)', borderRadius: 999, boxShadow: '0 3px 0 var(--toy-outline)', transform: 'rotate(-1.5deg)' }}
-          >
-            <span className="relative flex items-center justify-center w-4 h-4 shrink-0">
-              <Icon className="w-3.5 h-3.5" strokeWidth={2.8} />
-              <span className="toy-blink absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full" style={{ background: conf.fg, border: '1px solid var(--toy-outline)' }} />
-            </span>
-            <span className="toy-font text-[10px] font-extrabold tracking-wider">{conf.label}</span>
-          </button>
+          <Link to="/for-you" onClick={() => toyFeedback('pop')} className="min-w-0 no-tap-highlight">
+            <BisonWordmark size={34} />
+          </Link>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => { toyFeedback('boop'); setPrivacyOpen(true); }}
+              aria-label={`Privacy: ${conf.label}`}
+              className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
+              style={{ background: conf.tone, color: conf.fg, border: '2.5px solid var(--toy-outline)', borderRadius: 999, boxShadow: '0 3px 0 var(--toy-outline)' }}
+            >
+              <span className="relative flex items-center justify-center">
+                <Icon className="w-3.5 h-3.5" strokeWidth={2.8} />
+                <span className="toy-blink absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full" style={{ background: conf.fg, border: '1px solid var(--toy-outline)' }} />
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => { toyFeedback('pop'); setMusicOpen(true); }}
               aria-label="Music and sound"
-              className="toy-press w-10 h-10 flex items-center justify-center no-tap-highlight"
-              style={{ ...knob, borderRadius: 12 }}
+              className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
+              style={{ ...knob, borderRadius: 11 }}
             >
               <Music2 className="w-4 h-4 toy-wobble" style={{ color: '#1E1626' }} strokeWidth={2.6} />
             </button>
             <button
               type="button"
               onClick={() => { toyFeedback('chime'); window.dispatchEvent(new CustomEvent('bison:how-to-play')); }}
-              aria-label="How to play"
-              className="toy-press w-10 h-10 flex items-center justify-center no-tap-highlight"
+              aria-label="How to decide"
+              className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
               style={{ ...knob, borderRadius: 999 }}
             >
               <HelpCircle className="w-4 h-4" style={{ color: '#1E1626' }} strokeWidth={2.8} />
@@ -79,10 +83,10 @@ export default function GameHud() {
               to="/settings"
               onClick={() => toyFeedback('pop')}
               aria-label="Settings"
-              className="toy-press w-10 h-10 flex items-center justify-center no-tap-highlight"
-              style={{ ...knob, borderRadius: 12 }}
+              className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
+              style={{ ...knob, borderRadius: 11 }}
             >
-              <Settings className="w-[18px] h-[18px] toy-wobble" style={{ color: '#1E1626' }} strokeWidth={2.6} />
+              <Settings className="w-[17px] h-[17px] toy-wobble" style={{ color: '#1E1626' }} strokeWidth={2.6} />
             </Link>
           </div>
         </div>

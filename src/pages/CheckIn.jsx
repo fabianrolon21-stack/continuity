@@ -13,6 +13,7 @@ import InterventionSuggestionsPanel from '@/components/wellbeing/InterventionSug
 import WellbeingNarrativePanel from '@/components/wellbeing/WellbeingNarrativePanel';
 import { emit, EVENT_TYPES } from '@/lib/events';
 import { incrementCheckIn } from '@/lib/bison/ascensionEngine';
+import { useDecisionContext, updateDecision } from '@/lib/decision/decisionContext';
 
 const todayStr = () => new Date().toISOString().split('T')[0];
 
@@ -33,6 +34,8 @@ export default function CheckIn() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [ripple, setRipple] = useState(false);
+  const decision = useDecisionContext();
+  const [dilemma, setDilemma] = useState(decision.dilemma);
   const [form, setForm] = useState({
     date: todayStr(),
     mood: 5, energy: 5, sleep_hours: 7, sleep_quality: 5, stress_level: 5,
@@ -53,6 +56,12 @@ export default function CheckIn() {
       emit(EVENT_TYPES.CHECKIN_COMPLETED, { checkin: form }, 'checkin_page');
       await awardTokens(3, 'daily_checkin');
       await incrementCheckIn();
+      // The dilemma and today's state feed the one shared decision record.
+      updateDecision({
+        dilemma: dilemma.trim() || decision.dilemma,
+        energy: Math.round(form.energy * 10),
+        joy: Math.round(form.mood * 10),
+      });
       setCheckins(prev => [form, ...prev]);
       setRipple(true);
       setTimeout(() => setRipple(false), 700);
@@ -126,6 +135,17 @@ export default function CheckIn() {
                 <Label className="text-xs text-muted-foreground">Social Interactions</Label>
                 <Input type="number" value={form.social_interactions_count} onChange={e => setForm({ ...form, social_interactions_count: +e.target.value })} className="mt-1 bg-secondary/50" />
               </div>
+            </div>
+
+            <div>
+              <Label className="text-xs text-muted-foreground">What are you deciding?</Label>
+              <Input
+                value={dilemma}
+                onChange={e => setDilemma(e.target.value)}
+                placeholder="Should I launch now or keep building?"
+                className="mt-1 bg-secondary/50"
+              />
+              <p className="text-[10px] text-muted-foreground mt-1">Your Bison and every hub read this same dilemma.</p>
             </div>
 
             <div>

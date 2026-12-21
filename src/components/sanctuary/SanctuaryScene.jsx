@@ -12,15 +12,14 @@ import { audioEngine } from '@/lib/ambiance/audioEngine';
 import { computeAudioMood } from '@/lib/ambiance/adaptiveAudio';
 import SceneInsect from '@/components/sanctuary/SceneInsect';
 
-import InteractMenu from '@/components/sanctuary/InteractMenu';
 import { checkAchievements } from '@/lib/bison/achievementEngine';
-import SceneBison from '@/components/sanctuary/SceneBison';
+import LiveStage from '@/components/sanctuary/LiveStage';
 import SceneWindow from '@/components/sanctuary/SceneWindow';
 import SceneParticles from '@/components/sanctuary/SceneParticles';
 import SceneLife from '@/components/sanctuary/SceneLife';
 import SeasonalBanner from '@/components/sanctuary/SeasonalBanner';
 import Stamp from '@/components/toybox/Stamp';
-import { Sprout, TreePine, Flame, Waves, Snowflake, Gem, BookOpen, Telescope, Lamp, Gamepad2, Zap } from 'lucide-react';
+import { Sprout, TreePine, Flame, Waves, Snowflake, Gem, BookOpen, Telescope, Lamp, Zap } from 'lucide-react';
 
 const OBJECT_ICONS = { Sprout, TreePine, Flame, Waves, Snowflake, Gem, BookOpen, Telescope, Lamp };
 
@@ -149,12 +148,6 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
             <SceneInsect active={behavior === BEHAVIORS.FOLLOW_INSECT} isNight={worldState.sky.isNight} />
           )}
 
-          {/* Space C — the Bison, always centered */}
-          <div className="absolute bottom-[70px] left-1/2 -translate-x-1/2">
-            <SceneBison behavior={behavior} micro={life.micro} emotion={life.emotion} reducedMotion={['REDUCED_ANIMATION', 'PAUSE_NONESSENTIAL', 'REDUCED_NETWORK', 'MINIMAL'].includes(life.resourceLevel)} />
-          </div>
-
-
           {/* Space D — the plant opens the Garden */}
           <Link to="/garden" className="absolute bottom-[calc(var(--nav-height)+70px)] left-4 lg:bottom-8 lg:left-8 flex flex-col items-center gap-1.5 no-tap-highlight">
             <motion.div
@@ -169,24 +162,13 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
             <span className="text-[9px] text-white/40">Garden</span>
           </Link>
 
-          {/* Interact — everything happens inside the world, above the bottom nav */}
-          <div className="absolute bottom-[calc(var(--nav-height)+12px)] lg:bottom-4 inset-x-0 flex justify-center z-20">
-            <InteractMenu />
-          </div>
-
-          {/* Simple toy (right) */}
-          <div className="absolute bottom-[calc(var(--nav-height)+70px)] right-4 lg:bottom-8 lg:right-8 flex flex-col items-center gap-1.5">
-            <motion.div
-              className="w-10 h-10 rounded-xl flex items-center justify-center framed bg-white/5"
-              animate={[BEHAVIORS.PLAY, BEHAVIORS.PLAY_ALONE, BEHAVIORS.INSPECT_TOY].includes(behavior)
-                ? { rotate: [0, -10, 10, 0], y: [0, -6, 0] }
-                : {}}
-              transition={{ duration: 1.2, repeat: [BEHAVIORS.PLAY, BEHAVIORS.PLAY_ALONE, BEHAVIORS.INSPECT_TOY].includes(behavior) ? Infinity : 0 }}
-            >
-              <Gamepad2 className="w-5 h-5 text-white/50" />
-            </motion.div>
-            <span className="text-[9px] text-white/40">Toy</span>
-          </div>
+          {/* Live stage — Bison, toys, food and the Care / Play / Explore dock */}
+          <LiveStage
+            behavior={behavior}
+            micro={life.micro}
+            emotion={life.emotion}
+            reducedMotion={['REDUCED_ANIMATION', 'PAUSE_NONESSENTIAL', 'REDUCED_NETWORK', 'MINIMAL'].includes(life.resourceLevel)}
+          />
 
           {/* Weather particles */}
           <SceneParticles weather={worldState.weather.current} isNight={worldState.sky.isNight} />
