@@ -2,7 +2,7 @@ import { Zap, Heart, Droplet, Apple, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 const translate = z => (en,cn) => z ? cn : en;
 const clamp=(n,lo=0,hi=100)=>Math.min(hi,Math.max(lo,n));
-const clean=(s,n=2000)=>[...String(s??"").replace(/[\u202a-\u202e\u2066-\u2069]/g,"")].filter(c=>c>=" "||"\t\r\n".includes(c)).join("").trim().slice(0,n);
+const clean=(s,n=2000)=>[...String(s??"").slice(0,n*2).replace(/[\u202a-\u202e\u2066-\u2069]/g,"")].filter(c=>c>=" "||"\t\r\n".includes(c)).join("").trim().slice(0,n);
 const fmt=n=>Number(n.toPrecision(12)).toString();
 const pad=n=>String(n).padStart(2,"0");
 const time=ms=>{const d=new Date(ms);return pad(d.getHours())+":"+pad(d.getMinutes())};
@@ -45,7 +45,7 @@ const PACKAGES_33=[
  ["Adversarial & Sanitizer","Limits text, escapes calendar data and validates imports.","限制文本、转义日历内容并验证导入数据。",[30,32,33]],
  ["Constitutional Kernel","Keeps model and lookup text out of the action dispatcher.","模型和查询结果不能执行操作。",[3,10,11,17,28,31]],
  ["Agent Network & Crypto","Signs session receipts when Ed25519 is available. Encrypts backups.","支持时用 Ed25519 签署会话记录，备份文件加密。",[6,8,9,29,31]]
-].map(([name,en,zh,links],i)=>({id:i+1,name,en,zh,links,group:[11,17,25,29,32,33].findIndex(last=>i<last)}));
+].map(([name,en,zh,links],i)=>({id:i+1,name,en,zh,links:Array.isArray(links)?links:[],group:[11,17,25,29,32,33].findIndex(last=>i<last)}));
 
 const VITALS=[
  [Apple,"Fullness","饱腹","#b9ee85"],[Droplet,"Water","水分","#76ccff"],[Zap,"Energy","精力","#ffce70"],
@@ -146,7 +146,7 @@ const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,"0")).joi
 const unhex=s=>{if(typeof s!=="string"||!/^(?:[0-9a-f]{2})+$/.test(s))throw Error();return Uint8Array.from(s.match(/../g),v=>parseInt(v,16))};
 const digest=async s=>hex(await crypto.subtle.digest("SHA-256",bytes(s)));
 function ledger(){
- let tail=Promise.resolve(),key,rows=[],serial=0,publicKey="";
+ let tail=Promise.resolve([]),key,rows=[],serial=0,publicKey="";
  const sign=async data=>{
   const rec={...data,n:++serial,previous:rows.at(-1)?.hash||"origin"};
   let item={...rec};
@@ -211,7 +211,7 @@ function calendar(title,body,when){
 }
 function sound(ref,hz=520){
  try{
-  const ctx=ref.current??=new (window.AudioContext||window.webkitAudioContext)();
+  const ctx=ref.current??=new (window.AudioContext||window["webkitAudioContext"])();
   if(ctx.state==="suspended")ctx.resume().catch(()=>{});
   [1,1.5].forEach((k,i)=>{
    const o=ctx.createOscillator(),g=ctx.createGain(),a=ctx.currentTime+i*.07;
@@ -256,10 +256,10 @@ async function modelReply(engine,prompt,signal){
   if(typeof result!=="string"||!result.trim())throw Error();
   return clean(result,4000);
  }
- if(engine==="device"&&window.LanguageModel){
+ if(engine==="device"&&window["LanguageModel"]){
   const opts={initialPrompts:[{role:"system",content:MODEL_RULES}]};
-  if(await window.LanguageModel.availability(opts)!=="available"||signal.aborted)throw Error();
-  const session=await window.LanguageModel.create({...opts,signal});
+  if(await window["LanguageModel"].availability(opts)!=="available"||signal.aborted)throw Error();
+  const session=await window["LanguageModel"].create({...opts,signal});
   try{const result=await session.prompt(prompt,{signal});if(!result.trim())throw Error();return clean(result,4000)}
   finally{session.destroy()}
  }
