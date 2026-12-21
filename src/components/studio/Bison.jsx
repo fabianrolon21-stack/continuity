@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect } from "react";
 import { Volume2, VolumeX, Settings2, Network, Pause, Play, MessageCircle, Scale, Zap, History, Moon, Send, Plus, Trash2, Globe2, ShieldCheck, Timer, CircleHelp, Home, Square, Radio, Pin, Dices } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { translate, clamp, clean, fmt, time, storage, VITALS, ITEMS, startStats, apply, need, mode, decay, fresh, calculate, randomPool, validPlan, simulate, brief, preflight, ledger, verify, seal, unseal, download, calendar, sound, lookup, modelReply } from "@/components/studio/core";
+import { translate, clamp, clean, fmt, pad, time, storage, VITALS, ITEMS, startStats, apply, need, mode, decay, fresh, calculate, randomPool, validPlan, simulate, brief, preflight, ledger, verify, seal, unseal, download, calendar, sound, lookup, modelReply } from "@/components/studio/core";
 import Sanctuary, { Fur } from "@/components/studio/Sanctuary";
 import Choices from "@/components/studio/Choices";
 import RuleReview from "@/components/studio/RuleReview";
@@ -20,8 +20,8 @@ function syncLife(stats,s){
 }
 function automaticKey(key){return ["berry","apple","hay"].includes(key)?"feed":["ball","disc","plush","puzzle"].includes(key)?"play":key}
 function clockInput(raw){
- const m=/^(?:set (?:a )?|start (?:a )?)?(\d+)[ -]?(?:m|min|minutes?|mins|分钟)(?:\s*timer|计时器)?[ ,，:：]*(.*)$/i.exec(raw)||
- /^(?:remind me in|timer|提醒我)\s*(\d+)\s*(?:m|min|minutes?|mins|分钟)\s*(?:to |后)?(.*)$/i.exec(raw);
+ const m=/^(?:set (?:a )?|start (?:a )?)?(\d+)[ -]?(?:minutes?\b|mins?\b|m\b|分钟)(?:\s*timer|计时器)?[ ,，:：]*(.*)$/i.exec(raw)||
+ /^(?:remind me in|timer|提醒我)\s*(\d+)\s*(?:minutes?\b|mins?\b|m\b|分钟)\s*(?:to |后)?(.*)$/i.exec(raw);
  return m?{delay:clamp(+m[1],1,1440),msg:m[2]||undefined}:null;
 }
 function localIntent(raw){
@@ -51,7 +51,7 @@ function localIntent(raw){
   ["drink",/^(?:drink|give water|water|喝水)$/],
   ["sleep",/^(?:sleep|rest|休息)$/],
   ["terms",/^(?:review (?:a )?policy|terms|check terms|条款|检查条款)$/]
- ])if(re.test(lower))return {key};
+ ])if(re instanceof RegExp&&re.test(lower))return {key:String(key)};
  const vs=/^(?:compare |decide |比较)?(.{1,150}?)\s+(?:vs\.?|versus|和)\s+(.{1,150})$/i.exec(raw);
  if(vs)return {key:"compare",data:[vs[1],vs[2]]};
  const term=/^(weather (?:in |for )?|天气\s*|wiki |维基\s*)(.+)$/i.exec(raw);
@@ -82,7 +82,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  const [engine,setEngine]=useState("local"),[history,setHistory]=useState(false);
  const [eco,setEco]=useState(false),[persist,setPersist]=useState(false),[notice,setNotice]=useState(""),[error,setError]=useState("");
  const [guide,setGuide]=useState(0),[week,setWeek]=useState(0);
- const feed=useRef(null),seq=useRef(0),audio=useRef(null),lastCare=useRef(0),shot=useRef(),snack=useRef(),journal=useRef(),pulse=useRef(),scene=useRef(),entry=useRef();
+ const feed=useRef(null),seq=useRef(0),audio=useRef(null),lastCare=useRef(0),shot=useRef(null),snack=useRef(null),journal=useRef(null),pulse=useRef(null),scene=useRef(null),entry=useRef(null);
  const root=useRef(null);
  const nowMode=mode(w.stats,paused,eco),baseAvailable=!!base44;
  if(!journal.current)journal.current=ledger();
