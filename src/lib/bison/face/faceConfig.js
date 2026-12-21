@@ -16,7 +16,7 @@ export const EGGS = [
 
 export const GROWTH_THRESHOLDS = { 1: 0, 2: 50, 3: 150, 4: 300, 5: 500 };
 
-export const GROWTH_VALUES = { feed: 10, play: 15, talk: 20 };
+export const GROWTH_VALUES = { feed: 10, play: 15, talk: 20, water: 6, rest: 5, pet: 3, checkin: 15, journal: 18, relationship: 10, mirror: 12, outcome: 15 };
 
 export const FACE_ANIMATIONS = {
   feed: 'anim_eat_happy',

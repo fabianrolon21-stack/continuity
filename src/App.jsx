@@ -32,14 +32,15 @@ import ContinuityEngine from '@/pages/ContinuityEngine';
 import Mirror from '@/pages/Mirror';
 import Sanctuary from '@/pages/Sanctuary';
 import CompressionBox from '@/pages/CompressionBox';
+import Companion from '@/components/linked/Companion';
 import '@/lib/bison/runtime/autonomousWorker';
 import '@/lib/bison/kernel/boot';
-import { lazy, Suspense } from 'react';
-const BisonStudio = lazy(() => import('@/pages/BisonStudio'));
+import { Suspense } from 'react';
+import BisonStudio from '@/pages/BisonStudio';
 // Add page imports here
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { user, isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -63,7 +64,7 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
-    <Routes>
+    <Companion key={user?.id || "guest"}><Routes>
       <Route path="/bison-studio" element={<Suspense fallback={<p role="status">Loading Bison…</p>}><BisonStudio /></Suspense>} />
       <Route element={<Layout />}>
         <Route path="/" element={<Navigate to="/for-you" replace />} />
@@ -94,7 +95,7 @@ const AuthenticatedApp = () => {
         <Route path="/compression-box" element={<CompressionBox />} />
       </Route>
       <Route path="*" element={<PageNotFound />} />
-    </Routes>
+    </Routes></Companion>
   );
 };
 

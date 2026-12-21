@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import OwnList, {useOwn} from '@/components/linked/OwnList';
+import {interact} from '@/lib/bison/face/faceEngine';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { awardTokens } from '@/lib/tokens';
 import { detectCognitiveDistortions } from '@/lib/bison/pipeline';
@@ -15,18 +17,15 @@ import { Plus, BookOpen, Trash2 } from 'lucide-react';
 const TAG_OPTIONS = ['gratitude', 'conflict', 'growth', 'fear', 'joy', 'work', 'relationship', 'health', 'creativity', 'loss'];
 
 export default function Journal() {
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
+  const [saving,setSaving]=useState(false);
+  const [issue,setIssue]=useState('');
+  const [showForm, setShowForm] = useState(()=>new URLSearchParams(window.location.search).has('new'));
   const [ripple, setRipple] = useState(false);
   const [form, setForm] = useState({ date: new Date().toISOString().split('T')[0], title: '', content: '', mood: 5, energy: 5, tags: [] });
 
-  useEffect(() => {
-    base44.entities.JournalEntry.list('-created_date', 50).then(data => {
-      setEntries(data || []);
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
+  const source = useOwn('JournalEntry');
+  const {rows:entries,edit:setEntries}=source;
+
 
   const toggleTag = (tag) => {
     setForm(prev => ({
@@ -36,18 +35,23 @@ export default function Journal() {
   };
 
   const handleSave = async () => {
+    if(saving) return;
+    if(!source.allowed || !source.online){setIssue('Reconnect and sign in to save. Your draft is still here.');return;}
     if (!form.content.trim()) return;
     const distortions = detectCognitiveDistortions(form.content);
+    setSaving(true); setIssue('');
     try {
       const entry = await base44.entities.JournalEntry.create({ ...form, distortions_detected: distortions });
       emit(EVENT_TYPES.JOURNAL_CREATED, { entry, distortions }, 'journal_page');
-      await awardTokens(3, 'journal_entry');
+      void awardTokens(3, 'journal_entry').catch(()=>{});
+      void interact('journal');
       setEntries(prev => [entry, ...prev]);
       setRipple(true);
       setTimeout(() => setRipple(false), 700);
       setShowForm(false);
       setForm({ date: new Date().toISOString().split('T')[0], title: '', content: '', mood: 5, energy: 5, tags: [] });
-    } catch (e) {}
+    } catch {setIssue('Couldn’t save. Your draft is still here. Try again.');}
+    finally {setSaving(false);}
   };
 
   const handleDelete = async (id) => {
@@ -55,16 +59,8 @@ export default function Journal() {
       await base44.entities.JournalEntry.delete(id);
       emit(EVENT_TYPES.JOURNAL_DELETED, { id }, 'journal_page');
       setEntries(prev => prev.filter(e => e.id !== id));
-    } catch (e) {}
+    } catch {setIssue('Couldn’t delete. Reconnect and try again.')}
   };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-2 border-starlight/30 border-t-starlight rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   const accent = 'hsl(48 67% 74%)';
 
@@ -129,13 +125,15 @@ export default function Journal() {
               </div>
             </div>
             <div className="flex gap-3">
-              <Button onClick={handleSave} className="flex-1" style={{ backgroundColor: accent, color: 'hsl(268 16% 10%)' }}>Save Entry</Button>
+              <Button disabled={saving || !form.content.trim()} onClick={handleSave} className="flex-1" style={{ backgroundColor: accent, color: 'hsl(268 16% 10%)' }}>Save Entry</Button>
               <Button onClick={() => setShowForm(false)} variant="outline" className="border-border">Cancel</Button>
             </div>
           </div>
         )}
 
-        {entries.length === 0 && !showForm ? (
+        {issue && <p role="alert" className="link-status">{issue}</p>}
+            <OwnList source={source} label="journal entries" />
+            {source.loaded && entries.length === 0 && !showForm ? (
           <EmptyState icon={BookOpen} title="No journal entries" subtitle="Start writing to see cognitive distortion patterns and track your inner world." />
         ) : (
           <div className="space-y-3">

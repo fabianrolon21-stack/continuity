@@ -1,10 +1,8 @@
 import { Outlet, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Coins } from 'lucide-react';
 import { findHub, visibleSections } from '@/lib/navigation';
-import { pageVariants } from '@/lib/toybox/motion';
 import { assertTabInvariant } from '@/lib/bison/sanctuary/tabCoalescer';
 import { recordInvocation, toolIdForRoute, KNOWN_TOOLS } from '@/lib/bison/sanctuary/forYouProjector';
 import { syncToolUsage } from '@/lib/telemetry/toolUsage';
@@ -40,24 +38,25 @@ export default function Layout() {
     base44.auth.me().then(u => { setTokenBalance(u?.token_balance || 0); setUserRole(u?.role); setDashboardEnabled(u?.dashboard_enabled ?? false); setReduceMotion(u?.accessibility_settings?.reduced_motion || false); setStaticBackground(u?.accessibility_settings?.static_background_mode || false); setUserBirthday(u?.birthday || null); }).catch(() => {});
     loadUserTheme();
     initLanguage();
-    recordInteraction();
     assertTabInvariant();
-    const toolId = toolIdForRoute(location.pathname);
-    if (toolId) {
-      recordInvocation({ toolId });
-      const label = KNOWN_TOOLS.find(t => t.id === toolId)?.label;
-      syncToolUsage(toolId, label);
-    }
     const stopLoop = startPresenceLoop(() => ({ userActive: true }));
     const persistInterval = setInterval(() => { getPresenceState(); }, 60000);
     return () => { stopLoop(); clearInterval(persistInterval); };
+  }, []);
+  useEffect(() => {
+    recordInteraction();
+    const toolId = toolIdForRoute(location.pathname);
+    if (toolId) {
+      recordInvocation({toolId});
+      if(navigator.onLine) syncToolUsage(toolId, KNOWN_TOOLS.find(t => t.id === toolId)?.label);
+    }
   }, [location.pathname]);
 
   const activeHub = findHub(location.pathname);
   const sections = visibleSections(activeHub, { isAdmin: userRole === 'admin', dashboardEnabled });
 
   return (
-    <div className="min-h-screen bg-background toy-paper no-tap-highlight">
+    <div data-motion={reduceMotion?"still":"auto"} className="continuity min-h-screen bg-background toy-paper no-tap-highlight">
       <BackgroundLayer />
       <InteractionEffects reduceMotion={reduceMotion} />
       <HowToPlay />
@@ -84,32 +83,14 @@ export default function Layout() {
         className="lg:ml-64 min-h-screen pb-32 lg:pb-8"
         style={{ paddingTop: 'calc(58px + env(safe-area-inset-top))' }}
       >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeHub.id}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, ease: 'easeInOut' }}
-          >
-            <div className={location.pathname === '/sanctuary' ? 'hidden lg:block' : ''}>
-              <SectionNav hub={activeHub} sections={sections} />
-            </div>
-          </motion.div>
-        </AnimatePresence>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={location.pathname}
-            variants={pageVariants}
-            initial="initial"
-            animate="animate"
-            exit="exit"
-          >
-            <AppErrorBoundary key={location.pathname}>
-              <Outlet />
-            </AppErrorBoundary>
-          </motion.div>
-        </AnimatePresence>
+        <div className={location.pathname === '/sanctuary' ? 'hidden lg:block' : ''}>
+          <SectionNav hub={activeHub} sections={sections} />
+        </div>
+        <div key={location.pathname} className={reduceMotion ? '' : 'route-arrive'}>
+          <AppErrorBoundary key={location.pathname}>
+            <Outlet />
+          </AppErrorBoundary>
+        </div>
       </main>
 
       <MobileNav pathname={location.pathname} onOpenDrawer={() => setDrawerOpen(true)} />

@@ -1,3 +1,4 @@
+import { interact } from '@/lib/bison/face/faceEngine';
 // ═══════════════════════════════════════════════
 // CONTINUOUS LIFE — BISON SIMULATION (§1, §3, §10, §11, §12, §18)
 // The single source of truth for what Bison is doing.
@@ -60,7 +61,9 @@ class BisonSimulation {
     this.state = loadState();
 
     // §28 — resume from elapsed time rather than freezing where we left off.
-    this.resume();
+    if (!document.hidden) this.resume();
+    window.addEventListener('pagehide', () => this.pause());
+    window.addEventListener('pageshow', () => this.resume());
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
@@ -76,7 +79,6 @@ class BisonSimulation {
     eventBus.subscribe('BISON_APP_RESUMED', () => this.resume());
     eventBus.subscribe('BISON_APP_BACKGROUNDED', () => this.pause());
 
-    this.runLoop();
   }
 
   runLoop() {
@@ -96,6 +98,7 @@ class BisonSimulation {
 
   // §12 — no animation loop in the background; only elapsed-time math.
   pause() {
+    if (!this.timer) return;
     clearInterval(this.timer);
     this.timer = null;
     this.state.lastSimulationTimestamp = Date.now();
@@ -103,8 +106,15 @@ class BisonSimulation {
   }
 
   resume() {
+    if (document.hidden || this.timer) return;
+    this._lastDrift = Date.now();
     const elapsed = Date.now() - (this.state.lastSimulationTimestamp || Date.now());
-    if (elapsed > 60000) this.advance(elapsed);
+    if (elapsed > 1000) {
+      this.queue.clear();
+      this.sceneHold=false;
+      this.micro=null;
+      this.advance(elapsed);
+    }
     this.state.lastSimulationTimestamp = Date.now();
     if (!this.timer) this.runLoop();
     this.emit();
@@ -200,9 +210,10 @@ class BisonSimulation {
   }
 
   // ─── §10, §23 — every interaction enters the same behavior system ───
-  handleInteraction(action, prop) {
+  handleInteraction(action, prop, reward = true) {
     const effect = CARE_EFFECTS[action];
     if (!effect) return null;
+    if(reward && action !== 'talk') void interact(action);
 
     this.state.stats = applyStats(this.state.stats, effect.stats);
     this.state.emotion = effect.emotion || 'calm';

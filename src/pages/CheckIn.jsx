@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import OwnList, {useOwn} from '@/components/linked/OwnList';
+import {interact} from '@/lib/bison/face/faceEngine';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { awardTokens } from '@/lib/tokens';
 import { PageHeader, EmptyState, SaveRipple } from '@/components/MicroAnimations';
@@ -30,8 +32,8 @@ function SliderField({ label, value, onChange, accent }) {
 }
 
 export default function CheckIn() {
-  const [checkins, setCheckins] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [saving,setSaving]=useState(false);
+  const [issue,setIssue]=useState('');
   const [showForm, setShowForm] = useState(false);
   const [ripple, setRipple] = useState(false);
   const decision = useDecisionContext();
@@ -43,40 +45,34 @@ export default function CheckIn() {
     social_detail: '', nutrition_quality: 5, hydration_glasses: 4, focus_level: 5, steps: 0,
   });
 
-  useEffect(() => {
-    base44.entities.CheckIn.list('-date', 30).then(data => {
-      setCheckins(data || []);
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
+  const source = useOwn('CheckIn');
+  const {rows:checkins,edit:setCheckins}=source;
+
 
   const handleSave = async () => {
+    if(saving) return;
+    if(!source.allowed || !source.online){setIssue('Reconnect and sign in to save. Your draft is still here.');return;}
+    setSaving(true); setIssue('');
     try {
-      await base44.entities.CheckIn.create(form);
+      const created = await base44.entities.CheckIn.create(form);
       emit(EVENT_TYPES.CHECKIN_COMPLETED, { checkin: form }, 'checkin_page');
-      await awardTokens(3, 'daily_checkin');
-      await incrementCheckIn();
+      void awardTokens(3, 'daily_checkin').catch(()=>{});
+      void incrementCheckIn().catch(()=>{});
       // The dilemma and today's state feed the one shared decision record.
       updateDecision({
         dilemma: dilemma.trim() || decision.dilemma,
         energy: Math.round(form.energy * 10),
         joy: Math.round(form.mood * 10),
       });
-      setCheckins(prev => [form, ...prev]);
+      void interact('checkin');
+      setCheckins(prev => [created, ...prev]);
       setRipple(true);
       setTimeout(() => setRipple(false), 700);
       setShowForm(false);
       setForm({ ...form, date: todayStr() });
-    } catch (e) {}
+    } catch {setIssue('Couldn’t save. Your draft is still here. Try again.');}
+    finally {setSaving(false);}
   };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-2 border-gold/30 border-t-gold rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   const gold = 'hsl(42 63% 55%)';
 
@@ -154,13 +150,15 @@ export default function CheckIn() {
             </div>
 
             <div className="flex gap-3">
-              <Button onClick={handleSave} className="bg-gold text-background hover:bg-gold/90 flex-1">Save Check-in</Button>
+              <Button disabled={saving} onClick={handleSave} className="bg-gold text-background hover:bg-gold/90 flex-1">Save Check-in</Button>
               <Button onClick={() => setShowForm(false)} variant="outline" className="border-border">Cancel</Button>
             </div>
           </div>
         )}
 
-        {checkins.length === 0 && !showForm ? (
+        {issue && <p role="alert" className="link-status">{issue}</p>}
+            <OwnList source={source} label="check-ins" />
+            {source.loaded && checkins.length === 0 && !showForm ? (
           <EmptyState icon={Calendar} title="No check-ins yet" subtitle="Start tracking your daily patterns to help Bison understand you." />
         ) : (
           <div className="space-y-3">

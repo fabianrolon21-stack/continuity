@@ -1,4 +1,7 @@
-import { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import OwnList, {useOwn} from '@/components/linked/OwnList';
+import {interact} from '@/lib/bison/face/faceEngine';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { awardTokens } from '@/lib/tokens';
 import { PageHeader, EmptyState, SaveRipple } from '@/components/MicroAnimations';
@@ -8,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Plus, Users, Trash2, Heart, Shield } from 'lucide-react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import SensoryLogger from '@/components/SensoryLogger';
 import SegmentedToyTabs from '@/components/toybox/SegmentedToyTabs';
 import GameMeter from '@/components/toybox/GameMeter';
@@ -18,7 +21,7 @@ import SecretChamber from '@/components/SecretChamber';
 
 const TAG_OPTIONS = ['supportive', 'distant', 'inspiring', 'draining', 'honest', 'complex', 'warm', 'challenging'];
 
-function RelationshipForm({ form, setForm, onSave, onCancel }) {
+function RelationshipForm({ form, setForm, onSave, onCancel, saving }) {
   return (
     <div className="glass rounded-2xl p-6 space-y-4">
       <div className="grid grid-cols-2 gap-4">
@@ -80,7 +83,7 @@ function RelationshipForm({ form, setForm, onSave, onCancel }) {
         </div>
       </div>
       <div className="flex gap-3">
-        <Button onClick={onSave} className="flex-1 bg-peach text-background hover:bg-peach/90" disabled={!form.name.trim()}>Save</Button>
+        <Button onClick={onSave} className="flex-1 bg-peach text-background hover:bg-peach/90" disabled={saving || !form.name.trim()}>Save</Button>
         <Button onClick={onCancel} variant="outline" className="border-border">Cancel</Button>
       </div>
     </div>
@@ -88,44 +91,43 @@ function RelationshipForm({ form, setForm, onSave, onCancel }) {
 }
 
 export default function Reflect() {
-  const [entries, setEntries] = useState([]);
-  const [memories, setMemories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [saving,setSaving]=useState(false);
+  const [issue,setIssue]=useState('');
   const [showForm, setShowForm] = useState(false);
   const [ripple, setRipple] = useState(false);
-  const [tab, setTab] = useState('relationships');
+  const [params, setParams]=useSearchParams();
+  const tab=['journal','sensory','secret'].includes(params.get('tab'))?params.get('tab'):'relationships';
+  const setTab=value=>setParams({tab:value},{replace:true});
+  const journal=useOwn('JournalEntry',tab==='journal');
+  const memories=journal.rows;
+  const focus=params.get('entry');
+  const showFirst=rows=>focus ? [...rows].sort((a,b)=>Number(b.id===focus)-Number(a.id===focus)) : rows;
   const [form, setForm] = useState({ name: '', category: 'friend', trust_level: 5, closeness_level: 5, interaction_notes: '', perception_tags: [] });
 
-  useEffect(() => {
-    Promise.all([
-      base44.entities.Relationship.list('-created_date', 50).catch(() => []),
-      base44.entities.JournalEntry.list('-created_date', 50).catch(() => []),
-    ]).then(([rels, journals]) => {
-      setEntries(rels || []);
-      setMemories(journals || []);
-      setLoading(false);
-    });
-  }, []);
+  const source = useOwn('Relationship',tab==='relationships');
+  const {rows:entries,edit:setEntries}=source;
+
 
   const handleSave = async () => {
+    if(saving) return;
+    if(!source.allowed || !source.online){setIssue('Reconnect and sign in to save. Your draft is still here.');return;}
+    setSaving(true); setIssue('');
     try {
       const rel = await base44.entities.Relationship.create(form);
-      await awardTokens(3, 'relationship_mapped');
+      void awardTokens(3, 'relationship_mapped').catch(()=>{});
+      void interact('relationship');
       setEntries(prev => [rel, ...prev]);
       setRipple(true);
       setTimeout(() => setRipple(false), 700);
       setShowForm(false);
       setForm({ name: '', category: 'friend', trust_level: 5, closeness_level: 5, interaction_notes: '', perception_tags: [] });
-    } catch (e) {}
+    } catch {setIssue('Couldn’t save. Your draft is still here. Try again.');}
+    finally {setSaving(false);}
   };
 
   const handleDelete = async (id) => {
-    try { await base44.entities.Relationship.delete(id); setEntries(prev => prev.filter(e => e.id !== id)); } catch (e) {}
+    try { await base44.entities.Relationship.delete(id); setEntries(prev => prev.filter(e => e.id !== id)); } catch {setIssue('Couldn’t delete. Reconnect and try again.')}
   };
-
-  if (loading) {
-    return <div className="flex items-center justify-center min-h-screen"><div className="w-8 h-8 border-2 border-peach/30 border-t-peach rounded-full animate-spin" /></div>;
-  }
 
   const accent = 'hsl(48 67% 74%)';
 
@@ -157,16 +159,18 @@ export default function Reflect() {
               </button>
             ) : (
               <div className="mb-4">
-                <RelationshipForm form={form} setForm={setForm} onSave={handleSave} onCancel={() => setShowForm(false)} />
+                <RelationshipForm form={form} setForm={setForm} onSave={handleSave} saving={saving} onCancel={() => setShowForm(false)} />
               </div>
             )}
 
-            {entries.length === 0 && !showForm ? (
+            {issue && <p role="alert" className="link-status">{issue}</p>}
+            <OwnList source={source} label="relationships" />
+            {source.loaded && entries.length === 0 && !showForm ? (
               <EmptyState icon={Users} title="No relationships mapped" subtitle="Map the people in your life to understand your perceptions." />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {entries.map(rel => (
-                  <div key={rel.id} className="glass rounded-xl p-4">
+                {showFirst(entries).map(rel => (
+                  <div key={rel.id} data-match={focus===rel.id} className="glass rounded-xl p-4">
                     <div className="flex items-start justify-between mb-3">
                       <div>
                         <p className="font-semibold text-sm">{rel.name}</p>
@@ -193,12 +197,14 @@ export default function Reflect() {
           </TabsContent>
 
           <TabsContent value="journal" className="mt-4">
-            {memories.length === 0 ? (
+            <Link className="link-action" to="/journal?new=1">Write in Journal →</Link>
+            <OwnList source={journal} label="journal entries"/>
+            {journal.loaded && memories.length === 0 ? (
               <EmptyState icon={Users} title="No journal entries" subtitle="Journal entries will appear here." />
             ) : (
               <div className="space-y-3">
-                {memories.map(entry => (
-                  <div key={entry.id} className="glass rounded-xl p-4">
+                {showFirst(memories).map(entry => (
+                  <div key={entry.id} data-match={focus===entry.id} className="glass rounded-xl p-4">
                     <p className="text-sm font-semibold">{entry.title || 'Untitled'}</p>
                     <p className="text-xs text-muted-foreground mb-2">{entry.date} · Mood {entry.mood}/10</p>
                     <p className="text-sm text-muted-foreground line-clamp-3">{entry.content}</p>

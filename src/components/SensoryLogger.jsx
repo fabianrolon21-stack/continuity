@@ -1,10 +1,11 @@
+import OwnList, {useOwn} from '@/components/linked/OwnList';
 // ═══════════════════════════════════════════════
 // SENSORY LOGGER (Package G — Sensory Inputs)
 // UI for logging Hearing, Smell, and Media Consumption.
 // Deepens self-awareness through sensory observation.
 // ═══════════════════════════════════════════════
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { emit, EVENT_TYPES } from '@/lib/events';
 import { Ear, Wind, Tv, Plus, X } from 'lucide-react';
@@ -16,24 +17,19 @@ const SENSE_TYPES = [
 ];
 
 export default function SensoryLogger() {
-  const [logs, setLogs] = useState([]);
+  const source=useOwn('SensoryLog');
+  const {rows:logs,edit:setLogs}=source;
   const [showForm, setShowForm] = useState(false);
   const [selectedSense, setSelectedSense] = useState('hearing');
   const [form, setForm] = useState({ data: '', intensity: 5, emotion: '', context: '', location: '' });
-
-  useEffect(() => {
-    base44.entities.SensoryLog.list('-created_date', 20).then(data => {
-      setLogs(data || []);
-    }).catch(() => {});
-  }, []);
 
   const handleSave = async () => {
     if (!form.data.trim()) return;
     try {
       const entry = { ...form, sense_type: selectedSense };
-      await base44.entities.SensoryLog.create(entry);
+      const saved=await base44.entities.SensoryLog.create(entry);
       emit(EVENT_TYPES.HEALTH_EVENT_LOGGED, { type: 'sensory', ...entry }, 'sensory_logger');
-      setLogs(prev => [entry, ...prev]);
+      setLogs(prev => [saved, ...prev]);
       setForm({ data: '', intensity: 5, emotion: '', context: '', location: '' });
       setShowForm(false);
     } catch (e) {}
@@ -42,6 +38,7 @@ export default function SensoryLogger() {
   const currentSense = SENSE_TYPES.find(s => s.id === selectedSense);
 
   return (
+    <><OwnList source={source} label="sensory notes"/>
     <div className="glass rounded-xl p-5">
       <div className="flex items-center gap-2 mb-4">
         <Ear className="w-4 h-4 text-sky-accent" />
@@ -165,5 +162,6 @@ export default function SensoryLogger() {
         <p className="text-xs text-muted-foreground text-center py-4">No sensory logs yet. Observe what you hear, smell, and consume.</p>
       )}
     </div>
+    </>
   );
 }

@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { base44 } from '@/api/base44Client';
+import {useAuth} from '@/lib/AuthContext';
+import {useFace,useNeeds} from '@/components/linked/Companion';
 import { PageHeader } from '@/components/MicroAnimations';
 import CognitiveInsights from '@/components/CognitiveInsights';
 import DailyIntention from '@/components/DailyIntention';
@@ -8,61 +9,32 @@ import SanctuaryScene from '@/components/sanctuary/SanctuaryScene';
 import HabitatSelector from '@/components/sanctuary/HabitatSelector';
 import { getSanctuaryConfig } from '@/lib/sanctuary/habitats';
 import PerformanceModeSelector from '@/components/world/PerformanceModeSelector';
-import { buildCognitiveContext } from '@/lib/bison/cognitiveContext';
+import {useOwn,useSummary} from '@/components/linked/OwnList';
 import SessionContinuityBanner from '@/components/SessionContinuityBanner';
 import EggSelection from '@/components/face/EggSelection';
 import FacePanel from '@/components/face/FacePanel';
 import { ClipboardCheck, BookOpen, MessageCircle, Users, ArrowRight } from 'lucide-react';
 
 export default function Sanctuary() {
-  const [latestCheckin, setLatestCheckin] = useState(null);
-  const [latestJournal, setLatestJournal] = useState(null);
-  const [tokenBalance, setTokenBalance] = useState(0);
-  const [companionState, setCompanionState] = useState(null);
-  const [cognitiveContext, setCognitiveContext] = useState(null);
-  const [sanctuaryConfig, setSanctuaryConfig] = useState(null);
-  const [accountAgeDays, setAccountAgeDays] = useState(0);
-  const [faceState, setFaceState] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    Promise.all([
-      base44.entities.CheckIn.list('-date', 1).catch(() => []),
-      base44.entities.JournalEntry.list('-created_date', 1).catch(() => []),
-      base44.auth.me().catch(() => null),
-      buildCognitiveContext().catch(() => null),
-    ]).then(([checkins, journals, user, cogContext]) => {
-      setLatestCheckin(checkins?.[0] || null);
-      setLatestJournal(journals?.[0] || null);
-      setTokenBalance(user?.token_balance || 0);
-      setCompanionState(user?.companion_state || null);
-      setSanctuaryConfig(getSanctuaryConfig(user));
-      setFaceState(user?.bison_face || null);
-      if (user?.created_date) {
-        setAccountAgeDays(Math.floor((Date.now() - new Date(user.created_date).getTime()) / 86400000));
-      }
-      setCognitiveContext(cogContext);
-      setLoading(false);
-    });
-  }, []);
+  const {user}=useAuth();
+  const latestCheckin=useOwn('CheckIn').rows[0];
+  const latestJournal=useOwn('JournalEntry').rows[0];
+  const [tokenBalance,setTokenBalance]=useState(user?.token_balance||0);
+  const [sanctuaryConfig,setSanctuaryConfig]=useState(()=>getSanctuaryConfig(user));
+  const accountAgeDays=user?.created_date?Math.floor((Date.now()-Date.parse(user.created_date))/86400000):0;
+  const cognitiveContext=useSummary();
+  const faceState=useFace();
+  const companionState=useNeeds();
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
   const quickActions = [
     { label: 'Check-in', path: '/checkin', icon: ClipboardCheck, color: 'hsl(42 63% 55%)' },
-    { label: 'Journal', path: '/reflect', icon: BookOpen, color: 'hsl(48 67% 74%)' },
+    { label: 'Journal', path: '/journal', icon: BookOpen, color: 'hsl(48 67% 74%)' },
     { label: 'Talk to Bison', path: '/bison', icon: MessageCircle, color: 'hsl(42 63% 55%)' },
     { label: 'Community', path: '/community', icon: Users, color: 'hsl(21 73% 69%)' },
   ];
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-2 border-gold/30 border-t-gold rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   return (
     <div>
@@ -82,9 +54,9 @@ export default function Sanctuary() {
 
       <div className="px-6 lg:px-10 pb-8 space-y-6">
         {/* Face — egg selection on first launch, then the progression panel */}
-        {faceState
-          ? <FacePanel state={faceState} onChange={setFaceState} />
-          : <EggSelection onHatched={setFaceState} />}
+        {faceState?.eggColor
+          ? <FacePanel state={faceState} onChange={()=>{}} />
+          : <EggSelection onHatched={()=>{}} />}
 
         <HabitatSelector
           config={sanctuaryConfig}

@@ -7,16 +7,20 @@
 
 import { base44 } from '@/api/base44Client';
 
-export async function buildCognitiveContext() {
+import { ownedRows } from '@/lib/bison/link/records';
+export async function buildCognitiveContext(account = undefined) {
   try {
+    const id=account || (await base44.auth.me())?.id;
+    if(!id || !navigator.onLine)return null;
+    const rows=(table,n)=>ownedRows(id,table).then(items=>items.slice(0,n)).catch(()=>[]);
     const [checkins, journals, relationships, philosophies, ethics, memories, insights] = await Promise.all([
-      base44.entities.CheckIn.list('-date', 30).catch(() => []),
-      base44.entities.JournalEntry.list('-created_date', 20).catch(() => []),
-      base44.entities.Relationship.list('-updated_date', 10).catch(() => []),
-      base44.entities.PhilosophyStatement.list('-created_date', 10).catch(() => []),
-      base44.entities.EthicalAssessment.list('-created_date', 10).catch(() => []),
-      base44.entities.SavedMemory.list('-created_date', 20).catch(() => []),
-      base44.entities.InsightGem.list('-created_date', 5).catch(() => []),
+      rows('CheckIn',30),
+      rows('JournalEntry',20),
+      rows('Relationship',10),
+      base44.entities.PhilosophyStatement.filter({created_by_id:id},'-created_date', 10).catch(() => []),
+      base44.entities.EthicalAssessment.filter({created_by_id:id},'-created_date', 10).catch(() => []),
+      base44.entities.SavedMemory.filter({created_by_id:id},'-created_date', 20).catch(() => []),
+      base44.entities.InsightGem.filter({created_by_id:id},'-created_date', 5).catch(() => []),
     ]);
 
     return {

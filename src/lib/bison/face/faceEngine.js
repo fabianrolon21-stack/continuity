@@ -29,33 +29,79 @@ function blankState(eggColor) {
   };
 }
 
-export async function loadFaceState() {
-  if (cache) return cache;
-  try {
-    const user = await base44.auth.me();
-    cache = user?.bison_face || null;
-  } catch (e) {
-    cache = null;
-  }
-  return cache;
+// Keep one account-bound snapshot, even before a color is chosen. Only numerical
+// progress and appearance live here. Save coalesced writes in order after reconnect.
+let owner = '', pending=false, writing=false, timer;
+const listeners = new Set();
+const key=id=>'continuity.face.v2.'+id;
+function emit(){listeners.forEach(fn=>fn());}
+export function subscribeFace(fn){listeners.add(fn);return ()=>listeners.delete(fn);}
+export function getCachedFaceState(){return cache}
+function normalized(state) {
+  const growthPoints = Math.max(0,Math.floor(Number(state?.growthPoints)||0));
+  const phase = phaseForGrowth(growthPoints);
+  const features = new Set();
+  for(let i=1;i<=phase;i++) PHASE_CONFIG[i].unlockedFeatures.forEach(f=>features.add(f));
+  return {...blankState(null),...state,phase,growthPoints,unlockedFeatures:[...features]};
 }
-
-export function getCachedFaceState() { return cache; }
-
-async function persist(state) {
+export function bindFace(user){
+  if(owner === (user?.id || ''))return;
+  owner=user?.id || '';
+  clearTimeout(timer);
+  pending=false; cache=null;
+  if(owner){
+    let saved;
+    try {saved=JSON.parse(localStorage.getItem(key(owner))||'null')}catch{}
+    cache=normalized(user.bison_face);
+    if(saved && saved.growthPoints >= cache.growthPoints){
+      cache=normalized(saved);
+      pending=true;
+      schedule();
+    }
+  }
+  emit();
+}
+function schedule(){
+  clearTimeout(timer);
+  if(owner && pending && navigator.onLine)timer=setTimeout(syncGrowth,1000);
+}
+export async function syncGrowth(){
+  if(!owner || !pending || writing || !navigator.onLine)return;
+  const id=owner, next=cache;
+  writing=true;
+  try {
+    const me=await base44.auth.me();
+    if(me?.id!==id || id!==owner || next!==cache)return;
+    if(me.bison_face?.growthPoints > next.growthPoints){
+      cache=normalized(me.bison_face);
+      emit();
+    }else{
+      await base44.auth.updateMe({bison_face:next});
+      if(id!==owner || next!==cache) return;
+    }
+    pending=false;
+    try{localStorage.removeItem(key(id))}catch{}
+  }catch{ /* Retry on resume, next action or reconnect. */ }
+  finally{writing=false;if(next!==cache)schedule();}
+}
+export async function loadFaceState(){ return cache }
+function persist(state){
   cache = state;
-  try { await base44.auth.updateMe({ bison_face: state }); } catch (e) {}
+  if(owner){
+    pending=true;
+    try{localStorage.setItem(key(owner),JSON.stringify(state))}catch{}
+    schedule();
+  }
+  emit();
   return state;
 }
-
-export async function selectEgg(eggColor) {
-  const existing = await loadFaceState();
-  if (existing) return existing; // idempotent — an egg is chosen once
-  return persist(blankState(eggColor));
+export async function selectEgg(eggColor){
+  if(cache?.eggColor)return cache;
+  return persist({...cache || blankState(eggColor),eggColor});
 }
 
 export async function setSfxEnabled(enabled) {
-  const state = await loadFaceState();
+  const state = cache;
   if (!state) return null;
   return persist({ ...state, sfxEnabled: !!enabled, sfxPreferenceSet: true });
 }
@@ -63,7 +109,7 @@ export async function setSfxEnabled(enabled) {
 // Records an interaction, awards growth, and evolves the phase idempotently.
 // Returns { state, evolved, fromPhase, animation }.
 export async function interact(actionType) {
-  const state = await loadFaceState();
+  const state = cache;
   if (!state) return null;
   const gain = GROWTH_VALUES[actionType] || 0;
   const growthPoints = state.growthPoints + gain;
@@ -88,7 +134,8 @@ export async function interact(actionType) {
     totalConversations: state.totalConversations + (actionType === 'talk' ? 1 : 0),
     lastInteractionTimestamp: Date.now(),
   };
-  await persist(next);
+  persist(next);
+  if (typeof window!=='undefined')window.dispatchEvent(new CustomEvent('continuity:xp',{detail:{actionType,gain,level:nextPhase,evolved:nextPhase>fromPhase}}));
 
   const evolved = nextPhase > fromPhase;
   return {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { eventBus } from '@/lib/events/eventBus';
+import { bisonSimulation } from '@/lib/bison/life/bisonSimulation';
 import { loadFaceState, interact, setSfxEnabled } from '@/lib/bison/face/faceEngine';
 import { PHASE_CONFIG, EGGS, progressToNextPhase } from '@/lib/bison/face/faceConfig';
 import { playFaceSfx } from '@/lib/bison/face/faceSfx';
@@ -30,12 +30,11 @@ export default function FacePanel({ state: initial, onChange, frameless = false 
     }
   };
 
-  // Existing sanctuary interactions also count toward growth.
-  useEffect(() => {
-    const un1 = eventBus.subscribe('BISON_FED', () => interact('feed').then(r => apply(r, 'feed')));
-    const un2 = eventBus.subscribe('BISON_PLAY_REQUESTED', () => interact('play').then(r => apply(r, 'play')));
-    return () => { un1(); un2(); };
-  }, []);
+  useEffect(()=>{setState(initial)},[initial]);
+  const care = kind => {
+    bisonSimulation.handleInteraction(kind, kind, false);
+    interact(kind).then(r=>apply(r,kind));
+  };
 
   if (!state) return null;
   const cfg = PHASE_CONFIG[state.phase];
@@ -96,7 +95,7 @@ export default function FacePanel({ state: initial, onChange, frameless = false 
           tone="spring"
           sound="chime"
           className="flex-1"
-          onClick={() => interact('feed').then(r => apply(r, 'feed'))}
+          onClick={() => care('feed')}
         >
           <Apple className="w-4 h-4" /> Feed
         </ToyButton>
@@ -104,7 +103,7 @@ export default function FacePanel({ state: initial, onChange, frameless = false 
           tone="persimmon"
           sound="whirr"
           className="flex-1"
-          onClick={() => interact('play').then(r => apply(r, 'play'))}
+          onClick={() => care('play')}
         >
           <Gamepad2 className="w-4 h-4" /> Play
         </ToyButton>

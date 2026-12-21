@@ -1,3 +1,6 @@
+import { useAuth } from '@/lib/AuthContext';
+import { useSearchParams } from 'react-router-dom';
+import { interact } from '@/lib/bison/face/faceEngine';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { PageHeader } from '@/components/MicroAnimations';
@@ -6,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { processInput } from '@/lib/bison/masterLoop';
 import { BISON_MASTER_DIRECTIVE } from '@/lib/bison/masterDirective';
-import { recordCounterfactual, openLoops } from '@/lib/bison/continuity/counterfactualEngine';
+import { recordCounterfactual, openLoops, rememberMirror, hasOldLoops, importOldLoops, mirrorRows } from '@/lib/bison/continuity/counterfactualEngine';
 import SignalList from '@/components/mirror/SignalList';
 import GapCard from '@/components/mirror/GapCard';
 import PatternReflection from '@/components/mirror/PatternReflection';
@@ -20,7 +23,13 @@ import { ScanEye } from 'lucide-react';
 const REVERSIBILITIES = ['high', 'medium', 'low', 'irreversible'];
 
 export default function Mirror() {
-  const [text, setText] = useState('');
+  const {user}=useAuth();
+  const [params]=useSearchParams();
+  const found=mirrorRows(user?.id).find(v=>v.decisionId===params.get('entry'));
+  const [text, setText] = useState(found?.note || found?.chosenAction || '');
+  const [attempt, setAttempt]=useState('');
+  const [old,setOld]=useState(hasOldLoops);
+  const [problem,setProblem]=useState(false);
   const [reversibility, setReversibility] = useState('medium');
   const [result, setResult] = useState(null);
   const [prediction, setPrediction] = useState('');
@@ -29,12 +38,18 @@ export default function Mirror() {
 
   const reflect = () => {
     if (!text.trim()) return;
+    if(attempt!==text.trim()) {
+      rememberMirror(text.trim());
+      setAttempt(text.trim());
+    }
     setResult(processInput(text.trim(), reversibility));
     setLogged(false);
   };
 
   const logDecision = () => {
+    void interact('mirror');
     recordCounterfactual({
+      note:attempt.slice(0,2000),
       chosenAction: result.impulse || text.trim().slice(0, 120),
       alternatives: [result.gap.alternativeAction, 'Do nothing'],
       predictedOutcome: prediction.trim() || undefined,
@@ -49,7 +64,7 @@ export default function Mirror() {
       <PageHeader title="Mirror" subtitle="Feel → pause → map → choose → observe → learn. Feelings are data, not commands." accent="hsl(21 73% 69%)" />
       <div className="px-6 lg:px-10 pb-8 space-y-4 max-w-2xl">
         <div className="glass rounded-xl p-4 space-y-3">
-          <Textarea value={text} onChange={event => setText(event.target.value)} placeholder="What are you feeling, and what are you about to do?" rows={3} className="bg-secondary/40 border-border text-sm" />
+          <Textarea value={text} onChange={event => {setText(event.target.value);setResult(null)}} placeholder="What are you feeling, and what are you about to do?" rows={3} className="bg-secondary/40 border-border text-sm" />
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground">How reversible is the action?</span>
             {REVERSIBILITIES.map(level => (
@@ -59,6 +74,8 @@ export default function Mirror() {
           <Button onClick={reflect} className="w-full"><ScanEye className="w-4 h-4 mr-1" />Hold it up to the mirror</Button>
         </div>
 
+        <p className="text-xs text-muted-foreground">Bison can find these reflections in this session. Logging keeps the note and decision on this device.</p>
+        {found?.actualOutcome && <p className="link-status">Recorded outcome · {found.actualOutcome}</p>}
         {result && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: 'easeInOut' }} className="space-y-4">
             <SignalList signals={result.signals} />
@@ -80,7 +97,11 @@ export default function Mirror() {
           </motion.div>
         )}
 
-        <OpenLoops loops={loops} onChanged={() => setLoops(openLoops())} />
+        {old && <details className="link-status"><summary>Older Mirror decisions on this browser</summary>
+          <p>These entries have no account label. Import them only if they belong to you. They will be linked to this account on this device.</p>
+          <button onClick={()=>{if(importOldLoops()){setOld(false);setLoops(openLoops())}else setProblem(true)}}>These are mine · Import</button>
+          {problem && <p>Import unavailable. Check browser storage or the 100 decision limit.</p>}</details>}
+        <OpenLoops loops={loops} onChanged={() => {setLoops(openLoops());void interact('outcome')}} />
         <BudgetClarityCard />
 
         <Accordion type="single" collapsible className="glass rounded-xl px-4">

@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import OwnList, {useOwn} from '@/components/linked/OwnList';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { awardTokens } from '@/lib/tokens';
 import { PageHeader, EmptyState, SaveRipple } from '@/components/MicroAnimations';
@@ -20,20 +21,13 @@ const CATEGORIES = [
 ];
 
 export default function Archives() {
-  const [memories, setMemories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('animals');
+  const source=useOwn('MemoryArchive');
+  const {rows:memories,edit:setMemories}=source;
+  const [activeTab,setActiveTab]=useState(()=>CATEGORIES.find(c=>c.id===new URLSearchParams(window.location.search).get('tab'))?.id || 'animals');
   const [showForm, setShowForm] = useState(false);
   const [ripple, setRipple] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [form, setForm] = useState({ category: 'animals', title: '', description: '', photo_url: '', metadata: '' });
-
-  useEffect(() => {
-    base44.entities.MemoryArchive.list('-created_date', 100).then(data => {
-      setMemories(data || []);
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
 
   const handleUpload = async (file) => {
     if (!file) return;
@@ -62,16 +56,13 @@ export default function Archives() {
     try { await base44.entities.MemoryArchive.delete(id); setMemories(prev => prev.filter(m => m.id !== id)); } catch (e) {}
   };
 
-  if (loading) {
-    return <div className="flex items-center justify-center min-h-screen"><div className="w-8 h-8 border-2 border-sky-accent/30 border-t-sky-accent rounded-full animate-spin" /></div>;
-  }
-
   const accent = 'hsl(199 56% 64%)';
   const filtered = memories.filter(m => m.category === activeTab);
 
   return (
     <div>
       <SaveRipple show={ripple} />
+      <OwnList source={source} label="archives"/>
       <PageHeader title="Archives" subtitle="Visual memory categories" accent={accent} />
       <div className="px-6 lg:px-10 pb-8">
         <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -133,7 +124,7 @@ export default function Archives() {
                 </div>
               )}
 
-              {filtered.length === 0 && !showForm ? (
+              {source.loaded && filtered.length === 0 && !showForm ? (
                 <EmptyState icon={Archive} title={`No ${cat.label.toLowerCase()} memories`} subtitle="Capture moments, encounters, and details you want to remember." />
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
