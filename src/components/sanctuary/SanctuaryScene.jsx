@@ -80,7 +80,7 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
   const energyColor = energy >= 60 ? 'hsl(120 40% 58%)' : energy >= 30 ? 'hsl(42 63% 55%)' : 'hsl(0 70% 55%)';
 
   return (
-    <div className="toy-card overflow-hidden">
+    <div className="lg:toy-card overflow-hidden">
       <AnimatePresence mode="wait">
         <motion.div
           key={habitat.id}
@@ -88,7 +88,7 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 1.2 }}
-          className="relative h-[420px]"
+          className="relative h-[100dvh] lg:h-[420px]"
           style={{ background: habitat.wall, transition: 'background 3s ease-in-out' }}
         >
           {/* Ambient lighting overlay — follows time of day */}
@@ -156,7 +156,7 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
 
 
           {/* Space D — the plant opens the Garden */}
-          <Link to="/garden" className="absolute bottom-8 left-8 flex flex-col items-center gap-1.5 no-tap-highlight">
+          <Link to="/garden" className="absolute bottom-[calc(var(--nav-height)+70px)] left-4 lg:bottom-8 lg:left-8 flex flex-col items-center gap-1.5 no-tap-highlight">
             <motion.div
               className="w-12 h-12 rounded-xl flex items-center justify-center framed"
               style={{ background: `${habitat.accent.replace(')', ' / 0.12)')}` }}
@@ -169,13 +169,13 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
             <span className="text-[9px] text-white/40">Garden</span>
           </Link>
 
-          {/* Interact — everything happens inside the world */}
-          <div className="absolute bottom-4 inset-x-0 flex justify-center z-10">
+          {/* Interact — everything happens inside the world, above the bottom nav */}
+          <div className="absolute bottom-[calc(var(--nav-height)+12px)] lg:bottom-4 inset-x-0 flex justify-center z-20">
             <InteractMenu />
           </div>
 
           {/* Simple toy (right) */}
-          <div className="absolute bottom-8 right-8 flex flex-col items-center gap-1.5">
+          <div className="absolute bottom-[calc(var(--nav-height)+70px)] right-4 lg:bottom-8 lg:right-8 flex flex-col items-center gap-1.5">
             <motion.div
               className="w-10 h-10 rounded-xl flex items-center justify-center framed bg-white/5"
               animate={[BEHAVIORS.PLAY, BEHAVIORS.PLAY_ALONE, BEHAVIORS.INSPECT_TOY].includes(behavior)
@@ -198,8 +198,8 @@ export default function SanctuaryScene({ config, energy = 80, accountAgeDays = 0
         </motion.div>
       </AnimatePresence>
 
-      {/* Status strip */}
-      <div className="px-4 py-3 flex items-center justify-between gap-3 border-t border-border/50">
+      {/* Status strip — desktop only, the mobile room owns the whole screen */}
+      <div className="hidden lg:flex px-4 py-3 items-center justify-between gap-3 border-t border-border/50">
         <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
           <span className="font-medium text-foreground/90">{habitat.name}</span>
           <span>·</span>

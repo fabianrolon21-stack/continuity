@@ -4,8 +4,11 @@ import { Home, MessageCircle, BookOpen, Sprout, UserRound, ClipboardCheck, Archi
 // it is simply gathered. Each hub has an accent and an ordered set of sections.
 export const HUBS = [
   {
-    id: 'sanctuary', label: 'Sanctuary', icon: Home, color: 'hsl(120 40% 58%)', root: '/',
-    sections: [],
+    id: 'sanctuary', label: 'Sanctuary', icon: Home, color: 'hsl(120 40% 58%)', root: '/for-you',
+    sections: [
+      { path: '/for-you', label: 'For You', icon: Sparkles },
+      { path: '/sanctuary', label: 'Room', icon: Home },
+    ],
   },
   {
     id: 'bison', label: 'Bison', icon: MessageCircle, color: 'hsl(42 63% 55%)', root: '/bison',

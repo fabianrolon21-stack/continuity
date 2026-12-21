@@ -107,7 +107,10 @@ export default function AudioPlayer() {
   }, []);
 
   return (
-    <div className="fixed fab-safe z-30">
+    <div
+      className="fixed z-50 top-3 right-[68px] lg:top-auto lg:right-4 lg:bottom-4 flex flex-col-reverse lg:flex-col items-end gap-2"
+      style={{ marginTop: 'env(safe-area-inset-top)' }}
+    >
       {expanded && (
         <div className="glass rounded-xl p-4 mb-2 w-64 space-y-3 animate-pulse-soft">
           <div className="flex items-center gap-2">

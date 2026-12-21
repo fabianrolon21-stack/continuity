@@ -30,6 +30,7 @@ import Simulation from '@/pages/Simulation';
 import BisonWork from '@/pages/BisonWork';
 import ContinuityEngine from '@/pages/ContinuityEngine';
 import Mirror from '@/pages/Mirror';
+import Sanctuary from '@/pages/Sanctuary';
 import CompressionBox from '@/pages/CompressionBox';
 import '@/lib/bison/runtime/autonomousWorker';
 import '@/lib/bison/kernel/boot';
@@ -64,7 +65,7 @@ const AuthenticatedApp = () => {
       <Route element={<Layout />}>
         <Route path="/" element={<Navigate to="/for-you" replace />} />
         <Route path="/for-you" element={<ForYou />} />
-        <Route path="/sanctuary" element={<Navigate to="/for-you" replace />} />
+        <Route path="/sanctuary" element={<Sanctuary />} />
         <Route path="/grow" element={<Navigate to="/for-you" replace />} />
         <Route path="/you" element={<Navigate to="/settings" replace />} />
         <Route path="/bison" element={<BisonChat />} />

@@ -12,6 +12,7 @@ import SidebarNav from '@/components/nav/SidebarNav';
 import MobileNav from '@/components/nav/MobileNav';
 import SectionNav from '@/components/nav/SectionNav';
 import LocalFirstBadge from '@/components/privacy/LocalFirstBadge';
+import AppErrorBoundary from '@/components/AppErrorBoundary';
 import BackgroundLayer from '@/components/BackgroundLayer';
 import AudioPlayer from '@/components/AudioPlayer';
 import InteractionEffects from '@/components/environment/InteractionEffects';
@@ -106,7 +107,9 @@ export default function Layout() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4, ease: 'easeInOut' }}
           >
-            <SectionNav hub={activeHub} sections={sections} />
+            <div className={location.pathname === '/sanctuary' ? 'hidden lg:block' : ''}>
+              <SectionNav hub={activeHub} sections={sections} />
+            </div>
           </motion.div>
         </AnimatePresence>
         <AnimatePresence mode="wait">
@@ -117,7 +120,9 @@ export default function Layout() {
             animate="animate"
             exit="exit"
           >
-            <Outlet />
+            <AppErrorBoundary key={location.pathname}>
+              <Outlet />
+            </AppErrorBoundary>
           </motion.div>
         </AnimatePresence>
       </main>

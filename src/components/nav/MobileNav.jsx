@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { MessageCircle, Sparkles, BookOpen } from 'lucide-react';
 import { TABS, resolveActiveTab } from '@/lib/bison/sanctuary/tabCoalescer';
+import { toyFeedback } from '@/lib/toybox/sound';
 
 const ICONS = { bison: MessageCircle, for_you: Sparkles, reflect: BookOpen };
 
@@ -13,7 +15,15 @@ export default function MobileNav({ pathname }) {
       className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 8px)' }}
     >
-      <div className="mx-auto max-w-md rounded-pill border border-hairline bg-surface flex items-center px-1 shadow-lg">
+      <div
+        className="mx-auto max-w-md flex items-center gap-1 p-1.5"
+        style={{
+          background: 'var(--toy-panel)',
+          border: '3px solid var(--toy-outline)',
+          borderRadius: 999,
+          boxShadow: '0 6px 0 var(--toy-outline), 0 10px 22px rgba(0,0,0,0.45)',
+        }}
+      >
         {TABS.map(tab => {
           const Icon = ICONS[tab.id] || Sparkles;
           const active = activeTab === tab.id;
@@ -21,20 +31,25 @@ export default function MobileNav({ pathname }) {
             <Link
               key={tab.id}
               to={tab.route}
-              className="relative flex flex-col items-center gap-1 py-2 flex-1 touch-target no-tap-highlight"
-              style={{ color: active ? 'var(--mint)' : 'var(--ink-mute)' }}
+              onClick={() => toyFeedback('pop')}
+              aria-current={active ? 'page' : undefined}
+              className="relative flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[44px] toy-press no-tap-highlight"
+              style={{
+                borderRadius: 999,
+                background: active ? 'var(--toy-spring)' : 'transparent',
+                border: active ? '2.5px solid var(--toy-outline)' : '2.5px solid transparent',
+                boxShadow: active ? '0 3px 0 var(--toy-outline)' : 'none',
+              }}
             >
-              <Icon className="w-[18px] h-[18px]" />
-              <span className="text-[10px] font-medium tracking-wide">{tab.label}</span>
-              <span
-                className="absolute bottom-0 h-[2px] rounded-pill transition-all"
-                style={{
-                  width: active ? '18px' : '0px',
-                  backgroundColor: 'var(--mint)',
-                  transitionDuration: 'var(--motion-fast)',
-                  transitionTimingFunction: 'var(--motion-ease)',
-                }}
-              />
+              <motion.span
+                animate={active ? { y: [0, -2, 0] } : { y: 0 }}
+                transition={{ duration: 0.6, repeat: active ? Infinity : 0, repeatDelay: 1.6 }}
+              >
+                <Icon className="w-[18px] h-[18px]" strokeWidth={2.6} style={{ color: active ? '#12200F' : 'var(--toy-ink-soft)' }} />
+              </motion.span>
+              <span className="toy-font text-[10px] font-extrabold" style={{ color: active ? '#12200F' : 'var(--toy-ink-soft)' }}>
+                {tab.label}
+              </span>
             </Link>
           );
         })}

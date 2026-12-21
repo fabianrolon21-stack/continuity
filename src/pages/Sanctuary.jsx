@@ -66,6 +66,12 @@ export default function Sanctuary() {
 
   return (
     <div>
+      {/* The room is the page on mobile: full-bleed, full height, under the nav. */}
+      <SanctuaryScene
+        config={sanctuaryConfig}
+        energy={companionState?.energy ?? 80}
+        accountAgeDays={accountAgeDays}
+      />
       <SessionContinuityBanner />
       <div className="flex items-center justify-between">
         <PageHeader title="Sanctuary" subtitle="Your living space" accent="hsl(120 40% 58%)" />
@@ -80,12 +86,6 @@ export default function Sanctuary() {
           ? <FacePanel state={faceState} onChange={setFaceState} />
           : <EggSelection onHatched={setFaceState} />}
 
-        {/* The Living Sanctuary — Bison at the center of a living world */}
-        <SanctuaryScene
-          config={sanctuaryConfig}
-          energy={companionState?.energy ?? 80}
-          accountAgeDays={accountAgeDays}
-        />
         <HabitatSelector
           config={sanctuaryConfig}
           tokenBalance={tokenBalance}
