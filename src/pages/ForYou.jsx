@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { projectQuickAccess } from '@/lib/bison/sanctuary/forYouProjector';
 import { buildCognitiveContext } from '@/lib/bison/cognitiveContext';
@@ -67,6 +68,9 @@ export default function ForYou() {
           <Stamp state={quickAccess.reason === 'cold_start' ? 'slacking' : 'lockedIn'} compact />
         </header>
 
+        <Link to="/bison-studio" className="toy-font flex items-center justify-between rounded-2xl px-4 py-3 font-bold" style={{background:'var(--toy-spring)', color:'var(--toy-outline)'}}>
+          <span>Bison Studio</span><span className="text-sm">Chat & play</span>
+        </Link>
         <BisonHudStrip
           face={faceState}
           energy={companion?.energy ?? 80}
