@@ -10,7 +10,7 @@ export default function ToolForm({kind,z,doIt,preview,seed,busy}){
  const t=translate(z);
  const [msg,setMsg]=useState(seed?.msg??(["timer","notify"].includes(kind)?t("Take a short break","休息一下"):["weather","wiki"].includes(kind)?"":preview));
  const [delay,setDelay]=useState(seed?.delay||5),[system,setSystem]=useState(false);
- const [file,setFile]=useState(),[pass,setPass]=useState(""),[repeat,setRepeat]=useState("");
+ const [file,setFile]=useState(null),[pass,setPass]=useState(""),[repeat,setRepeat]=useState("");
  const [when,setWhen]=useState(()=>{const d=new Date(Date.now()+36e5);return new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)});
  const info={
  timer:t("Runs once while this page is open. A sleeping device may deliver it late. Pause or close the page to cancel.","仅在此页面打开时运行一次。设备休眠可能造成延迟。暂停或关闭页面即可取消。"),
