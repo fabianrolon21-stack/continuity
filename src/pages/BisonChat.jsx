@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
-import { processInteraction, RESPONSE_MODES, createMemoryFromMessage } from '@/lib/bison/pipeline';
+import { Link } from 'react-router-dom';
+import { processInteraction, createMemoryFromMessage } from '@/lib/bison/pipeline';
 import { calculateTrustScore, createTrustEvent, TRUST_EVENTS } from '@/lib/bison/trustScoreCalculator';
-import { awardTokens } from '@/lib/tokens';
+
 import { emit } from '@/lib/events/eventBus';
-import { PageHeader, EmptyState } from '@/components/MicroAnimations';
+import { EmptyState } from '@/components/MicroAnimations';
 import DendriticScanCard from '@/components/chat/DendriticScanCard';
 import VoiceInputButton from '@/components/device/VoiceInputButton';
 import PermissionNotice from '@/components/device/PermissionNotice';
@@ -189,6 +190,7 @@ export default function BisonChat() {
             {processing ? 'thinking, hold on' : 'awake and slightly smug'}
           </p>
         </div>
+        <Link className="toy-font text-sm font-bold px-3 py-2 rounded-xl" style={{background:'var(--toy-spring)',color:'var(--toy-outline)'}} to="/bison-studio">Studio</Link>
         <Stamp state={processing ? 'buffering' : 'lockedIn'} compact />
       </div>
 
