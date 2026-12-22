@@ -7,7 +7,7 @@ export const privateTables = ['JournalEntry','Relationship','CheckIn','BisonMess
 export function ownQuery(id, table) {
   return {
     queryKey: ['continuity-owned', id, table], staleTime: 45000, gcTime: 15 * 60000,
-    retry: false, networkMode: 'always', refetchOnReconnect: true,
+    retry: false, networkMode: /** @type {const} */ ('always'), refetchOnReconnect: true,
     queryFn: async () => {
       if (!id || !privateTables.includes(table)) throw Error('Sign in first');
       if (!navigator.onLine) throw Error('Offline');

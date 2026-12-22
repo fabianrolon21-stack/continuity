@@ -1,10 +1,12 @@
+import {calculate} from '@/components/studio/core';
 const sentences = text => text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || [];
 const checklist = text => text.split(/\n|\.|;/).map(item => item.trim()).filter(Boolean).map(item => `- [ ] ${item}`).join('\n');
 
 export async function executeCapability(capability, input) {
   if (capability.id === 'CALCULATE') {
-    if (!/^[0-9+\-*/().\s]+$/.test(input)) throw new Error('Calculation accepts basic arithmetic only.');
-    return `Result: ${Function(`"use strict"; return (${input})`)()}`;
+    const result=calculate(input);
+    if(!Number.isFinite(result))throw Error('Use a valid arithmetic expression.');
+    return 'Result · '+result;
   }
   if (capability.id === 'CREATE_CHECKLIST') return checklist(input);
   if (['SUMMARIZE_USER_PROVIDED_TEXT', 'SUMMARIZE_SOURCES'].includes(capability.id)) return sentences(input).slice(0, 3).join(' ');

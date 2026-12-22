@@ -10,7 +10,13 @@ import { bisonSimulation } from '../life/bisonSimulation';
 
 export function createTask(data) { return base44.entities.BisonTask.create({ ...data, status: 'QUEUED', attempts: 0, max_attempts: data.max_attempts || 2, max_runtime_ms: data.max_runtime_ms || 30000 }); }
 export function cancelTask(taskId) { return base44.entities.BisonTask.update(taskId, { status: 'CANCELLED' }); }
-export async function runNextTask() {
+let running=null;
+export function runNextTask(){
+  if(running)return running;
+  running=runOne().finally(()=>{running=null});
+  return running;
+}
+async function runOne() {
   const [tasks, goals] = await Promise.all([base44.entities.BisonTask.list('-created_date', 100), base44.entities.BisonGoal.list('-priority', 100)]);
   const task = nextReadyTask(tasks, goals);
   if (!task) return null;

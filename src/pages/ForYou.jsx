@@ -1,3 +1,4 @@
+import {Research} from '@/components/linked/Results';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import OwnList, {useOwn,useSummary} from '@/components/linked/OwnList';
@@ -54,7 +55,6 @@ export default function ForYou() {
           <span>Bison Studio</span><span className="text-sm">Chat & care</span>
         </Link>
         <BisonHudStrip
-          face={faceState}
           energy={companion?.energy ?? 80}
           hydration={companion?.hydration ?? 80}
           hunger={companion?.hunger ?? 80}
@@ -62,6 +62,7 @@ export default function ForYou() {
           questRoute={latestCheckin ? '/bison' : '/checkin'}
         />
 
+        <Research compact/>
         <section>
           <p className="toy-font text-[10px] tracking-[0.18em] uppercase mb-2" style={{ color: 'var(--toy-ink-soft)' }}>
             {quickAccess.reason === 'cold_start' ? 'Start here' : 'Your top three'}

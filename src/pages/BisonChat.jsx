@@ -1,3 +1,12 @@
+import {useAuth} from '@/lib/AuthContext';
+import {queryClientInstance} from '@/lib/query-client';
+import {ownQuery,ownedRows} from '@/lib/bison/link/records';
+import {parseCommand,answerCommand} from '@/lib/bison/link/commands';
+import {interact} from '@/lib/bison/face/faceEngine';
+import {readCached} from '@/lib/bison/privacy/firewallPolicy';
+import {useConnected} from '@/components/linked/OwnList';
+import {Level,Mascot,useNeeds} from '@/components/linked/Companion';
+import Results from '@/components/linked/Results';
 import { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Link } from 'react-router-dom';
@@ -9,7 +18,6 @@ import { EmptyState } from '@/components/MicroAnimations';
 import DendriticScanCard from '@/components/chat/DendriticScanCard';
 import VoiceInputButton from '@/components/device/VoiceInputButton';
 import PermissionNotice from '@/components/device/PermissionNotice';
-import Stamp from '@/components/toybox/Stamp';
 import ToolkitSheet from '@/components/bison/ToolkitSheet';
 import { TOOL_FAILURE } from '@/lib/toybox/ink';
 import { toyFeedback } from '@/lib/toybox/sound';
@@ -30,34 +38,47 @@ export default function BisonChat() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [savedIds, setSavedIds] = useState(new Set());
-  const [user, setUser] = useState(null);
-  const [needsState, setNeedsState] = useState(null);
+  const {user}=useAuth();
+  const online=useConnected();
+  const needsState=useNeeds();
+  const [problem,warn]=useState('');
+  const [look,setLook]=useState('');
+  const last=useRef(null), task=useRef(null), scroll=useRef(null), inputRef=useRef(null);
+  const [attempt,refresh]=useState(0);
+  const historyLoaded=useRef(false);
+  const [local,setLocal]=useState(false);
   const [backupReminder, setBackupReminder] = useState(false);
   const [threatNotification, setThreatNotification] = useState(null);
   const [voiceNotice, setVoiceNotice] = useState(null);
   const [toolkitOpen, setToolkitOpen] = useState(false);
   const messagesEndRef = useRef(null);
 
-  useEffect(() => {
-    base44.auth.me().then(u => {
-      setUser(u);
-      if (u?.companion_state) {
-        setNeedsState({
-          hunger: u.companion_state.hunger ?? 80,
-          hydration: u.companion_state.hydration ?? 80,
-          energy: u.companion_state.energy ?? 80,
-        });
-      }
-    }).catch(() => {});
-    base44.entities.BisonMessage.list('-created_date', 50).then(msgs => {
-      setMessages((msgs || []).reverse());
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, processing]);
+  useEffect(()=>{
+    if(!user?.id||historyLoaded.current){setLoading(false);return}
+    let active=true;
+    setLoading(true);
+    ownedRows(user.id,'BisonMessage').then(list=>{
+      if(!active)return;
+      setMessages(prev=>[...list.slice(0,50).reverse(),...prev]);
+      historyLoaded.current=true;warn('');
+    }).catch(()=>{if(active)warn('Earlier chats unavailable.')})
+      .finally(()=>{if(active)setLoading(false)});
+    return ()=>{active=false};
+  },[user?.id,online,attempt]);
+  useEffect(()=>()=>{task.current?.abort()},[]);
+  useEffect(()=>{
+    const el=scroll.current;
+    if(el)el.scrollTop=el.scrollHeight;
+  },[messages,processing]);
+  const saveChat=async data=>{
+    try{
+      await base44.entities.BisonMessage.create(data);
+      queryClientInstance.invalidateQueries({queryKey:ownQuery(user?.id,'BisonMessage').queryKey});
+    }catch{warn('Chat history couldn’t sync.')}
+  };
+  function stopSearch(){
+    task.current?.abort();task.current=null;setProcessing(false);setLook('');
+  }
 
   const handleSend = async (override) => {
     const text = (typeof override === 'string' ? override : input).trim();
@@ -66,19 +87,37 @@ export default function BisonChat() {
     setProcessing(true);
     emit('BISON_CARE_ACTION', { action: 'talk' }, 'BisonChat');
 
-    const recentHistory = messages.slice(-10).map(m => ({ role: m.role, text: m.text, intent: m.intent, domain: m.domain }));
+    const cmd=parseCommand(text,last.current);
+    last.current=cmd?.tables?cmd:null;
+    if(cmd || !online || local || readCached().lockdown || !user?.id){
+      const controller=new AbortController();task.current=controller;
+      setMessages(prev=>[...prev,{role:'user',text,localOnly:true}]);
+      setLook(cmd?.web?'Checking the public web…':cmd?.tables?'Searching your entries…':'Using local tools…');
+      try{
+        let answer;
+        if(cmd?.web && local)answer={text:'Local replies are on. Switch to Connected to use web search.'};
+        else if(cmd)answer=await answerCommand(user?.id,cmd,controller.signal);
+        else answer={text:'Local tools are on. Try “search my reflections”, “stats”, “feed Bison” or a calculation. For general chat, sign in and use connected mode when online.',links:[{label:'Open Bison Studio',to:'/bison-studio'}]};
+        if(!controller.signal.aborted){
+          if(!cmd?.care)void interact('talk');
+          setMessages(prev=>[...prev,{role:'bison',text:answer.text,answer,localOnly:true,caption:answer.caption||'Local · This conversation only'}]);
+        }
+      }catch{
+        if(!controller.signal.aborted)setMessages(prev=>[...prev,{role:'bison',text:'I couldn’t complete that search. Try another phrase or check your connection.',localOnly:true}]);
+      }finally{if(task.current===controller)stopSearch()}
+      return;
+    }
+    const recentHistory = messages.filter(m=>!m.localOnly).slice(-10).map(m => ({ role: m.role, text: m.text, intent: m.intent, domain: m.domain }));
 
     const userMsg = { role: 'user', text };
     setMessages(prev => [...prev, userMsg]);
 
-    try {
-      await base44.entities.BisonMessage.create({ role: 'user', text });
-    } catch (e) {}
+    const firstSave=saveChat({role:'user',text});
 
     try {
       const result = await processInteraction(text, recentHistory, { isDeveloper: user?.role === 'admin' });
 
-      if (result.needsState) setNeedsState(result.needsState);
+
       if (result.trustScoreEvent) {
         try {
           const cu = await base44.auth.me();
@@ -120,7 +159,8 @@ export default function BisonChat() {
       setMessages(prev => [...prev, bisonMsg]);
 
       try {
-        await base44.entities.BisonMessage.create({
+        await firstSave;
+        await saveChat({
           role: 'bison',
           text: result.text,
           mode: result.mode,
@@ -160,52 +200,31 @@ export default function BisonChat() {
     } catch (e) {}
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-8 h-8 border-2 border-gold/30 border-t-gold rounded-full animate-spin" />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col -mb-32 lg:-mb-0 h-[calc(100dvh-58px-env(safe-area-inset-top))] lg:h-[calc(100vh-58px)]">
-      <div className="px-4 lg:px-10 pt-2 pb-2 flex items-center gap-3">
-        <div
-          className={`shrink-0 w-12 h-12 flex items-center justify-center ${processing ? 'toy-wobble' : 'toy-breathe'}`}
-          style={{ background: 'var(--toy-spring)', border: '3px solid var(--toy-outline)', borderRadius: 16, boxShadow: '0 3px 0 var(--toy-outline)' }}
-          aria-hidden="true"
-        >
-          <svg width="30" height="26" viewBox="0 0 30 26">
-            <path d="M4 8c0-3 3-5 5-5M26 8c0-3-3-5-5-5" stroke="#0A0610" strokeWidth="3" fill="none" strokeLinecap="round" />
-            <ellipse cx="15" cy="15" rx="11" ry="9" fill="#FBF3E2" stroke="#0A0610" strokeWidth="3" />
-            <circle cx="11" cy="14" r="1.6" fill="#0A0610" />
-            <circle cx="19" cy="14" r="1.6" fill="#0A0610" />
-            <path d="M12 18.5h6" stroke="#0A0610" strokeWidth="2.2" strokeLinecap="round" />
-          </svg>
-        </div>
+    <div className="linked-chat">
+      <header>
+        <button aria-label="Pet Bison" onClick={()=>handleSend('pet bison')}><Mascot busy={processing} size={50}/></button>
         <div className="min-w-0 flex-1">
-          <p className="toy-font text-[16px] font-extrabold leading-none" style={{ color: 'var(--toy-cream)' }}>Bison</p>
-          <p className="text-[11px] mt-1 truncate" style={{ color: 'var(--toy-ink-soft)' }}>
-            {processing ? 'thinking, hold on' : 'awake and slightly smug'}
-          </p>
+          <div className="link-top"><strong>Bison</strong>
+          <button aria-label="Toggle local replies" aria-pressed={local||!online} onClick={()=>setLocal(!local)}>{!online?'Offline':local?'Local replies':'Connected'}</button></div>
+          <Level/>
         </div>
-        <Link className="toy-font text-sm font-bold px-3 py-2 rounded-xl" style={{background:'var(--toy-spring)',color:'var(--toy-outline)'}} to="/bison-studio">Studio</Link>
-        <Stamp state={processing ? 'buffering' : 'lockedIn'} compact />
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-4 lg:px-10 pb-4 space-y-4">
+        <Link className="link-action" to="/bison-studio">Studio</Link>
+      </header>
+      {loading&&<div role="status" className="link-status">Loading earlier chats…</div>}
+      {problem&&<div role="status" className="link-status">{problem} {!historyLoaded.current&&<button onClick={()=>refresh(i=>i+1)}>Retry</button>}</div>}
+      <div ref={scroll} role="log" className="min-h-0 flex-1 overflow-y-auto px-4 lg:px-10 pb-4 space-y-4">
         {messages.length === 0 && (
           <EmptyState
             icon={Brain}
             title="Bison is here"
-            subtitle="Share what's on your mind. Bison listens, reflects, and walks alongside you."
+            subtitle="Try ‘search the mirror’ or ‘search my reflections about work’. You can also ask me to play ball."
           />
         )}
         {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+          <div key={i} className={`link-message flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[80%] ${msg.role === 'user' ? '' : 'w-full'}`}>
-              {msg.caption && (
+              {msg.caption && !msg.answer?.caption && (
                 <p className="toy-font text-[10px] tracking-wide mb-1 opacity-70" style={{ color: 'var(--toy-cream)' }}>
                   {msg.caption}
                 </p>
@@ -216,7 +235,7 @@ export default function BisonChat() {
                   <div className="flex items-center gap-2 mt-2 flex-wrap">
                     <span
                       className="text-[10px] px-2 py-0.5 rounded-full font-medium"
-                      style={{ backgroundColor: `${MODE_COLORS[msg.mode]}20`, color: MODE_COLORS[msg.mode] }}
+                      style={{ border:'2px solid '+(MODE_COLORS[msg.mode]||'#574a68'),color:'#251a34' }}
                     >
                       {msg.mode}
                     </span>
@@ -248,6 +267,7 @@ export default function BisonChat() {
                   </div>
                 )}
               </div>
+              {msg.localOnly && msg.answer && <Results data={msg.answer} send={handleSend}/> }
               {msg.failed && (
                 <button
                   onClick={() => handleSend(msg.retryText)}
@@ -260,7 +280,7 @@ export default function BisonChat() {
               {msg.role === 'bison' && msg.dendritic_scan && (
                 <DendriticScanCard scan={msg.dendritic_scan} />
               )}
-              {msg.role === 'user' && (
+              {msg.role === 'user' && !msg.localOnly && (
                 <button
                   onClick={() => handleRemember(msg, i)}
                   disabled={savedIds.has(i)}
@@ -279,14 +299,15 @@ export default function BisonChat() {
           <div className="flex justify-start">
             <div className="glass rounded-2xl px-4 py-3 flex items-center gap-2">
               <Loader2 className="w-4 h-4 text-gold animate-spin" />
-              <span className="text-sm text-muted-foreground">Bison is thinking...</span>
+              <span className="text-sm text-muted-foreground">{look||'Bison is thinking…'}</span>
+              {look&&<button className="link-action" onClick={stopSearch}>Stop</button>}
             </div>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="px-4 lg:px-10 pt-2 pb-[calc(var(--nav-height)+12px)] lg:pb-6">
+      <div className="link-compose">
         {threatNotification && (
           <div className="mb-2 glass rounded-xl px-4 py-2 flex items-center justify-between text-xs border border-peach/30">
             <span className="flex items-center gap-2 text-peach">
@@ -303,7 +324,7 @@ export default function BisonChat() {
           </div>
         )}
         {needsState && (
-          <div className="mb-2 flex items-center gap-1.5">
+          <div className="link-needs mb-2 flex items-center gap-1.5">
             {[
               { Icon: Zap, value: needsState.energy, color: 'var(--toy-gold)', label: 'energy' },
               { Icon: Droplet, value: needsState.hydration, color: 'var(--toy-cyan)', label: 'hydration' },
@@ -312,7 +333,7 @@ export default function BisonChat() {
               <span key={label} className="toy-pip flex items-center gap-1 px-2 py-1" aria-label={`${label} ${Math.round(value)}`}>
                 <Icon className="w-3 h-3" style={{ color }} />
                 <span className="toy-font text-[10px] font-bold tabular-nums" style={{ color: 'var(--toy-cream)' }}>
-                  {Math.round(value)}
+                  {label} {Math.round(value)}
                 </span>
               </span>
             ))}
@@ -325,18 +346,16 @@ export default function BisonChat() {
         )}
         <div className="mb-2 flex gap-2 overflow-x-auto scrollbar-hide">
           {[
-            { label: '摸鱼中 — just checking in', text: 'Just checking in. Today was… a day.' },
-            { label: '大脑宕机 — brain fried', text: 'My brain is fried. I cannot think straight.' },
-            { label: '稳住 — locked in', text: 'I need to lock in on one thing today.' },
-          ].map(chip => (
-            <button
-              key={chip.label}
-              onClick={() => { toyFeedback('boop'); setInput(chip.text); }}
-              className="toy-capsule toy-press shrink-0 whitespace-nowrap min-h-[44px] px-3 text-[11px]"
-            >
-              {chip.label}
-            </button>
+            ['Mirror','Search the mirror'],['Reflections','Search my reflections'],['Check-ins','Show my check-ins'],
+            ['Web','web '],['Feed','Feed Bison'],['Play ball','Play ball'],['Water','Drink water'],['Rest','Take a nap'],['More','tools']
+          ].map(([label,cmd])=>(
+            <button key={label} disabled={processing} className="link-chip" onClick={()=>{
+              toyFeedback('boop');
+              if(label==='Web'){setInput(cmd);inputRef.current?.focus()}
+              else handleSend(cmd);
+            }}>{label}</button>
           ))}
+          <Link className="link-chip" to="/work">Follow a topic</Link>
         </div>
         <div className="flex gap-2 items-end">
           <button
@@ -348,18 +367,18 @@ export default function BisonChat() {
           >
             <Wrench className="w-4 h-4" style={{ color: '#1E1626' }} strokeWidth={2.8} />
           </button>
-          <textarea
+          <textarea ref={inputRef} aria-label="Message Bison" maxLength={4000}
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229) {
                 e.preventDefault();
                 handleSend();
               }
             }}
             placeholder="Share what's on your mind..."
             rows={1}
-            className="flex-1 px-4 py-3 text-base resize-none focus:outline-none min-h-[48px] max-h-32"
+            className="min-w-0 flex-1 px-3 py-3 text-base resize-none focus:outline-none min-h-[48px] max-h-32"
             style={{ background: 'var(--toy-cream)', color: '#1E1626', border: '3px solid var(--toy-outline)', borderRadius: 14, boxShadow: 'inset 0 2px 0 rgba(10,6,16,0.14)' }}
           />
           <VoiceInputButton
@@ -368,7 +387,7 @@ export default function BisonChat() {
             onNotice={setVoiceNotice}
           />
           <button
-            onClick={handleSend}
+            aria-label="Send" onClick={handleSend}
             disabled={!input.trim() || processing}
             className="toy-press w-12 h-12 flex items-center justify-center disabled:opacity-40 shrink-0 no-tap-highlight"
             style={{ background: 'var(--toy-persimmon)', border: '3px solid var(--toy-outline)', borderRadius: 14, boxShadow: '0 4px 0 var(--toy-outline)' }}

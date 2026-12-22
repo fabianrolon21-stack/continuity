@@ -1,3 +1,5 @@
+import {seedPolicy} from '@/lib/bison/privacy/firewallPolicy';
+import {attachWatch} from '@/lib/bison/link/research';
 import {useState,useSyncExternalStore,useEffect,useLayoutEffect} from 'react';
 import {useAuth} from '@/lib/AuthContext';
 import {queryClientInstance as client} from '@/lib/query-client';
@@ -45,10 +47,12 @@ export default function Companion({children}){
   const [ready,setReady]=useState(false);
   const [level,setLevel]=useState(0);
   useLayoutEffect(()=>{
+    seedPolicy(user?.privacy_policy);
     bindFace(user);bindMirror(user?.id || '');
+    const stop=attachWatch(user?.id);
     setReady(true);
     return ()=>{
-      bindFace(null);bindMirror('');
+      stop();bindFace(null);bindMirror('');
       client.removeQueries({queryKey:['continuity-owned']});
       client.removeQueries({queryKey:['continuity-summary']});
     };
@@ -59,7 +63,8 @@ export default function Companion({children}){
       document.documentElement.classList.toggle('continuity-hidden',document.hidden);
       if(!document.hidden)void syncGrowth();
     };
-    function xp({detail}){
+    function xp(event){
+      const {detail}=event;
       if(!detail.evolved)return;
       setLevel(detail.level);
       life.celebrate(2700);

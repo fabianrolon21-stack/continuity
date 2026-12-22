@@ -26,7 +26,13 @@ export const DEFAULT_POLICY = {
   channels: CHANNELS.reduce((acc, c) => ({ ...acc, [c.id]: false }), {}),
 };
 
-let cached = null;
+let cached = null, revision=0;
+const announce=()=>window.dispatchEvent(new Event('continuity:policy'));
+export function seedPolicy(stored){
+  revision++;
+  cached={...DEFAULT_POLICY,...stored,channels:{...DEFAULT_POLICY.channels,...stored?.channels}};
+  announce();
+}
 
 export function readCached() {
   return cached || DEFAULT_POLICY;
@@ -35,7 +41,9 @@ export function readCached() {
 export async function loadPolicy({ force = false } = {}) {
   if (cached && !force) return cached;
   try {
+    const version=revision;
     const user = await base44.auth.me();
+    if(version!==revision)return readCached();
     const stored = user?.privacy_policy || {};
     cached = {
       ...DEFAULT_POLICY,
@@ -49,14 +57,16 @@ export async function loadPolicy({ force = false } = {}) {
 }
 
 export async function savePolicy(next) {
+  revision++;
   cached = {
     ...DEFAULT_POLICY,
     ...next,
     channels: { ...DEFAULT_POLICY.channels, ...(next.channels || {}) },
   };
   try {
+    announce();
     await base44.auth.updateMe({ privacy_policy: cached });
-  } catch (e) {}
+  } catch {cached=DEFAULT_POLICY;announce()}
   return cached;
 }
 

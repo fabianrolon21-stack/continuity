@@ -1,3 +1,5 @@
+import {useFace} from '@/components/linked/Companion';
+import {progressToNextPhase} from '@/lib/bison/face/faceConfig';
 import { useRef, useState, useEffect, memo } from "react";
 import { Maximize2, Minimize2, Moon, X, CloudRain, Snowflake } from "lucide-react";
 import { translate, clamp, pad, VITALS, ITEMS } from "@/components/studio/core";
@@ -164,6 +166,10 @@ const Sprite=memo(/** @param {{id:string}} p */ function Sprite({id}){
 });
 
 export default function Sanctuary({z,w,active,auto,setAuto,sky,changeSky,move,compact,shared}) {
+ const face=useFace();
+ const xp=shared&&face?face.growthPoints:w.xp;
+ const level=shared&&face?face.phase:1+Math.floor(xp/100);
+ const pct=shared&&face?progressToNextPhase(xp,level).percent:xp%100;
  const t=translate(z),[tray,setTray]=useState(""),[big,setBig]=useState(false);
  const s=w.stats,k=active?.key,sleep=k==="rest"||s[2]<5&&!active;
  const feel=sleep?t("Asleep","睡着了"):active?t("Happy","开心"):s[1]<35?t("Thirsty","口渴"):s[0]<40?t("Hungry","饿了"):s[2]<40?t("Sleepy","困了"):s[3]>85?t("Delighted","喜悦"):t("Content","满足");
@@ -189,7 +195,7 @@ export default function Sanctuary({z,w,active,auto,setAuto,sky,changeSky,move,co
  {active&&<div key={"s"+active.id} className="burst">{[0,1,2,3,4,5].map(i=><b key={i} style={{fontWeight:600,...{"--dx":(i%2?-1:1)*(55+i*11)+"px","--dy":-35-(i*37)%85+"px"}}}>{i%3?"✦":"♥"}</b>)}</div>}
  </button>
  <div className="sceneFoot">
- <div className="xp"><b>LV. {pad(1+Math.floor(w.xp/100))}</b><span><i style={{width:(w.xp%100)+"%"}}/></span>{w.xp%100} XP</div>
+ <div className="xp"><b>LV. {pad(level)}</b><span><i style={{width:pct+"%"}}/></span>{xp} XP</div>
  {active?.earned>0&&<span className="change">+{active.earned} XP</span>}</div>
  {tray&&<div className="tray">
  {(tray==="feed"?["apple","berry","hay"]:["ball","disc","plush","puzzle"]).map(id=><button key={id} onClick={()=>choose(id)}>

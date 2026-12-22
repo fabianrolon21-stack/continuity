@@ -8,9 +8,9 @@ import MusicSheet from '@/components/shell/MusicSheet';
 import { toyFeedback } from '@/lib/toybox/sound';
 
 const MODES = {
-  LOCAL: { Icon: Lock, tone: 'var(--toy-spring)', fg: '#12200F', label: 'LOCAL', note: 'Nothing leaves your device' },
+  LOCAL: { Icon: Lock, tone: 'var(--toy-spring)', fg: '#12200F', label: 'LOCAL', note: 'Optional channels closed. Account and app sync are separate.' },
   ONLINE: { Icon: Globe, tone: 'var(--toy-gold)', fg: '#1E1626', label: 'ONLINE', note: 'Some channels open' },
-  LOCKDOWN: { Icon: ShieldAlert, tone: 'var(--toy-lucky)', fg: '#FBF3E2', label: 'LOCKDOWN', note: 'All external activity halted' },
+  LOCKDOWN: { Icon: ShieldAlert, tone: 'var(--toy-lucky)', fg: '#FBF3E2', label: 'LOCKDOWN', note: 'Optional channels locked. Account and app sync are separate.' },
 };
 
 // One docked game HUD: privacy sticker, music toy, tutorial, settings.
@@ -20,7 +20,10 @@ export default function GameHud() {
   const [musicOpen, setMusicOpen] = useState(false);
 
   useEffect(() => {
-    loadPolicy({ force: true }).then(p => setPrivacy(connectivityState(p))).catch(() => {});
+    const refresh=()=>loadPolicy().then(p=>setPrivacy(connectivityState(p))).catch(()=>{});
+    refresh();
+    window.addEventListener('continuity:policy',refresh);
+    return ()=>window.removeEventListener('continuity:policy',refresh);
   }, []);
 
   const conf = MODES[privacy.mode] || MODES.LOCAL;

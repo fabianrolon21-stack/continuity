@@ -1,3 +1,11 @@
+import {Link} from 'react-router-dom';
+import {useAuth} from '@/lib/AuthContext';
+import {parseCommand,answerCommand} from '@/lib/bison/link/commands';
+import {interact} from '@/lib/bison/face/faceEngine';
+import {GROWTH_VALUES} from '@/lib/bison/face/faceConfig';
+import {permits} from '@/lib/bison/link/research';
+import {loadPolicy} from '@/lib/bison/privacy/firewallPolicy';
+import Results from '@/components/linked/Results';
 import { useRef, useState, useEffect } from "react";
 import { Volume2, VolumeX, Settings2, Network, Pause, Play, MessageCircle, Scale, Zap, History, Moon, Send, Plus, Trash2, Globe2, ShieldCheck, Timer, CircleHelp, Home, Square, Radio, Pin, Dices } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -72,6 +80,8 @@ function Logo(){
 }
 
 export default function Bison({life=null,home=null,guideInput=null,guard=null}){
+ const {user}=useAuth();
+ const lastQuery=useRef(null);
  const [z,setZ]=useState(false),t=translate(z);
  const [w,setWorld,world]=useLive(()=>fresh(false)),[tab,setTab]=useState("chat"),[dlg,setDlg]=useState(null);
  const [input,setInput]=useState(""),[result,setResult]=useState(null),[seed,setSeed]=useState(null);
@@ -88,8 +98,8 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  if(!journal.current)journal.current=ledger();
  const update=patch=>setWorld(old=>({...old,...patch}));
  const toast=label=>{setNotice(label);clearTimeout(snack.current);snack.current=setTimeout(()=>setNotice(""),3600)};
- const say=(text,via="Bison",sender="bot",link="")=>{
-  const m={text:clean(text,4000),sender,at:Date.now(),via,link};
+ const say=(text,via="Bison",sender="bot",link="",privateResult=null)=>{
+  const m={text:clean(text,4000),sender,at:Date.now(),via,link,privateResult};
   update({messages:[...world.current.messages.slice(-59),m]});
  };
  const record=(label,ids=[],outcome="")=>{
@@ -101,10 +111,10 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  function navigate(id){setTab(id);setDlg(null);setError("");if(feed.current)feed.current.scrollTop=0}
  function move(key,robot=false,quiet=false){
   if(pauseRef.current||!Object.hasOwn(ITEMS,key))return;
-  const [, , ,hz,en,cn]=ITEMS[key],earned=robot?0:key==="pet"?2:8;
+  const [, , ,hz,en,cn]=ITEMS[key],earned=robot?0:life?GROWTH_VALUES[automaticKey(key)]||0:key==="pet"?2:8;
   lastCare.current=Date.now();
   let stats=apply(world.current.stats,key);
-  if(life){life.handleInteraction(automaticKey(key),key);stats=syncLife(stats,life.snapshot().stats)}
+  if(life){life.handleInteraction(automaticKey(key),key,!robot);stats=syncLife(stats,life.snapshot().stats)}
   update({stats,xp:clamp(world.current.xp+earned,0,999999)});
   const id=++seq.current;setActive({key,id,earned});
   clearTimeout(shot.current);shot.current=setTimeout(()=>setActive(null),key==="rest"?4200:1800);
@@ -130,6 +140,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   audio.current?.suspend().catch(()=>{});record(t("Studio paused","工作室已暂停"),[5,6,10,28]);
  }
  function clearSession(newWorld){
+  lastQuery.current=null;
   const stats=life?syncLife(newWorld?.stats||startStats,life.snapshot().stats):newWorld?.stats||[...startStats];
   setTimers([]);setAuto(false);setActive(null);setNotice("");setInput("");setNotes("");setResult(null);setEngine("local");setHistory(false);setSky("clear");
   if(scene.current)window.speechSynthesis?.cancel();
@@ -218,6 +229,10 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   let status="",outcome="requested",ids=[31,32];
   try{
    if(["weather","fx","wiki"].includes(k)){
+    const policy=await loadPolicy({force:true});if(!live())return;
+    if(!permits(policy,({fx:'tools',weather:'weather',wiki:'web'})[k])){
+      setError(t('Enable this channel in Privacy before using it.','先在隐私设置中开启此频道。'));return;
+    }
     const r=await lookup(k,msg,z,j.ctrl.signal);if(!live())return;
     if(r.sky)setSky(r.sky);
     say(r.text,t("Lookup","查询"),"bot",r.link);navigate("chat");
@@ -263,7 +278,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
     synth.speak(u);status=t("Speech requested.","已请求朗读。");
    }else if(k==="save"){
     const l=journal.current;await l.flush();if(!live())return;
-    const data=await seal({world:world.current,exportedAt:new Date().toISOString(),receipts:l.snapshot()},pass);
+    const data=await seal({world:{...world.current,messages:world.current.messages.filter(m=>!m.privateResult)},exportedAt:new Date().toISOString(),receipts:l.snapshot()},pass);
     if(!live())return;
     download(data,"Bison-backup.json","application/json");ids.push(8);status=t("Encrypted backup download requested.","已请求下载加密备份。");
    }else if(k==="load"){
@@ -294,7 +309,25 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   const {key,data}=localIntent(raw);
   if(key==="stop"){freeze();setInput("");return}
   if(job.current)return;
-  navigate("chat");setInput("");say(raw,"","me");
+  navigate("chat");setInput("");
+  const cmd=parseCommand(raw,lastQuery.current);
+  lastQuery.current=cmd?.tables?cmd:null;
+  if(cmd && !cmd.care && cmd.math===undefined && !cmd.stats){
+    const j=begin('search',40000);if(!j)return;
+    say(raw,'','me','',{});
+    try{
+      const result=await answerCommand(user?.id,cmd,j.ctrl.signal);
+      if(job.current!==j)return;
+      say(result.text,cmd.web?t('Web','网络'):t('Continuity','本地'),'bot','',result);
+      record(t('Search finished','查询完成'),[8,19,28,31]);
+      void interact('talk');
+    }catch{if(job.current===j)say(t('Search unavailable. Please check the connection.','查询失败，请检查网络。'))}
+    finally{end(j)}
+    return;
+  }
+  say(raw,"","me");
+  if(cmd?.care){move(({feed:'apple',play:'ball'})[cmd.care]||cmd.care);return}
+  if(!['play','feed','drink','sleep'].includes(key))void interact('talk');
   const ids=[2,21,24,31,32];if(!muted)sound(audio,430);
   record(t("Chat","聊天")+" · "+key,ids);
   const answer=s=>say(s,t("Local","本地"));
@@ -310,7 +343,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   if(["play","feed","drink","sleep"].includes(key)){move(({play:"ball",feed:"apple",drink:"water",sleep:"rest"})[key]);return}
   if(key==="roll"){answer(t("You rolled ","点数为 ")+(1+Math.floor(randomPool(1)[0]*6)));record(t("Die roll","掷骰子"),[25]);return}
   if(key==="time"){answer(new Date().toLocaleString(z?"zh-CN":"en-US"));return}
-  if(key==="stats"){
+  if(key==="stats"||cmd?.stats){
    const s=need(w.stats);record(t("Checked needs","检查状态"),[1,13,14]);
    answer(VITALS.map(([,en,cn],i)=>t(en,cn)+" "+Math.round(w.stats[i])+"%").join(" · ")+(s?"\n"+t("Next up · ","下一个建议 · ")+t(...ITEMS[s]):t("\nI’m all set!","\n状态很好！")));return;
   }
@@ -325,7 +358,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   if(specialist)record(t("Expert review suggested","建议专业核实"),[17,26]);
   let style="";
   if(guideInput)try{
-   const info=guideInput(raw,w.messages.filter(m=>m.sender==="me").slice(-4));
+   const info=guideInput(raw,w.messages.filter(m=>!m.privateResult&&m.sender==="me").slice(-4));
    if(info.block){answer(info.block);return}
    style=info.style;
    record("SPS6 · "+style,[1,2,15,17,28,32]);
@@ -337,7 +370,11 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   }
   const j=begin("ai",45000);if(!j)return;
   try{
-   const context=history?w.messages.slice(-4).map(m=>[m.sender,clean(m.text,480)]):[];
+   if(engine==='base'){
+     const policy=await loadPolicy({force:true});if(job.current!==j)return;
+     if(!permits(policy,'external_ai')){answer(t('Turn on External AI in Privacy to use Base44 AI.','请在隐私设置里开启外部 AI。'));return}
+   }
+   const context=history&&engine!=='base'?w.messages.filter(m=>!m.privateResult).slice(-4).map(m=>[m.sender,clean(m.text,480)]):[];
    const prompt=JSON.stringify({recent:context,question:raw,style:history?style:""});
    const message=await modelReply(engine,prompt,j.ctrl.signal);
    if(job.current!==j)return;
@@ -358,6 +395,8 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  const engineLabel=["ARCHIVE","LOCAL_CONTINUITY"].includes(nowMode)?t("Local tools","本地工具"):engine==="base"?"Base44 AI":engine==="device"?t("Device AI","设备 AI"):t("Local tools","本地工具");
  const menuButtons=keys=>keys.map(k=>{const [I,a,b]=TOOLS[k];return <button className="btn" key={k} onClick={()=>open(k)}><I/>{t(a,b)}</button>});
  const guideSteps=[
+  t("Try ‘search Mirror’ or ‘search my reflections about work’. Tap a result to open it. Search results stay out of chat backups and model history.","试试“搜索镜子”或“搜索日记 工作”。点开结果查看原文。搜索结果不会加入备份或模型历史。"),
+  t("Type ‘web solar energy’ for public research. The Privacy screen controls web and AI channels. Follow a public topic in Work.","输入“web 太阳能”来联网研究。隐私页可管理联网和 AI。工作页可以关注公开话题。"),
   t("Tap Bison to say hello. Feed and Play open a tray. Water and Rest work immediately. Turn on Auto-care to let Bison take care of low meters while you’re here.","轻触野牛打招呼。喂食和玩耍会打开选择栏，喝水和休息立即生效。开启自动照料后会自动照顾需要。"),
   t("Try “(7 + 5) × 4”, “roll a die”, “status”, “remember buy apples”, or “5 min timer”. Select a chat model in Settings for general questions.","试试“(7 + 5) × 4”、“掷骰子”、“状态”、“记住 买苹果”或“5分钟”。在设置中选择聊天模型可自由提问。"),
   t("Type “bus vs train” to start a comparison. Enter your own chances and costs. The example numbers are for practice.","输入“公交车 vs 火车”开始比较。请输入你的估计和成本。预设数值只用于练习。"),
@@ -373,7 +412,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <style>{CSS}</style>
  <div className="shell">
  <header className="space mast">
- <div className="row brand">{home&&<a href={home} className="icon" aria-label={t("Return home","返回首页")} title={t("Return home","返回首页")}><Home/></a>}
+ <div className="row brand">{home&&<Link to={home} className="icon" aria-label={t("Return home","返回首页")} title={t("Return home","返回首页")}><Home/></Link>}
  <Logo/><span className="ai">AI</span></div>
  <div className="row controls">
  <button className="pack" onClick={()=>open("packages")}><Network/>33 <span>{t("packages","个模块")}</span></button>
@@ -384,7 +423,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  {paused?<div className="paused panel stack"><Moon size={40}/><h2>{t("Studio paused","工作室已暂停")}</h2>
  <p>{t("Timers and auto-care are off. No more replies will appear. Previously sent requests may still finish.","计时和自动照料已关闭。已发送的请求可能仍会完成，但不会继续显示回复。")}</p>
  <button className="primary" onClick={()=>{setPaused(false);if(life)update({stats:syncLife(w.stats,life.snapshot().stats)})}}><Play/>{t("Resume","继续")}</button>
- {home&&<a href={home}>{t("Leave studio","离开工作室")}</a>}</div>:
+ {home&&<Link to={home}>{t("Leave studio","离开工作室")}</Link>}</div>:
  <main>
  <Sanctuary key={week} z={z} w={w} active={active} sky={sky} auto={auto}
  setAuto={val=>{setAuto(val);lastCare.current=Date.now();record(val?t("Auto-care enabled","开启自动照料"):t("Auto-care off","关闭自动照料"),[4,5,9]);toast(val?t("Bison can now feed, drink, play and rest on its own.","野牛可以自己进食、喝水、玩耍和休息。"):t("Auto-care off","自动照料已关闭"))}}
@@ -406,8 +445,8 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  {w.messages.map((m,i)=>m.sender==="me"?<div key={m.at+"m"+i} className="mine">{m.text}</div>:
  <div key={m.at+"b"+i} className="botline"><span className="avatar"><Fur face/></span>
  <div><div className="who">Bison <span>{m.via}</span><time>{time(m.at)}</time>
- <button className="icon" title={t("Pin this reply","固定回复")} aria-label={t("Pin this reply","固定回复")} onClick={()=>pin(m.text)}><Pin size={14}/></button></div>
- <div className="bubble">{m.text}{m.link&&<a href={m.link} target="_blank" rel="noreferrer">{t("Source","来源")}</a>}</div></div></div>)}
+ {!m.privateResult&&<button className="icon" title={t("Pin this reply","固定回复")} aria-label={t("Pin this reply","固定回复")} onClick={()=>pin(m.text)}><Pin size={14}/></button>}</div>
+ <div className="bubble">{m.text}{m.privateResult&&<Results data={m.privateResult} send={send}/>}{m.link&&<a href={m.link} target="_blank" rel="noreferrer">{t("Source","来源")}</a>}</div></div></div>)}
  {busy&&<div className="row mini"><Radio/>{busy.name==="ai"?t("Waiting for a reply…","正在等待回答…"):t("Working…","处理中…")}</div>}
  </div></>}
  {tab==="decide"&&<Choices z={z} plan={w.plan} setPlan={plan=>{update({plan});setResult(null)}} res={result} run={()=>compare()} open={open}/>}
@@ -426,8 +465,12 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  </div>}
  </div>
  {tab==="chat"&&<footer>
- {!initial&&<div className="quick">{[["simulate",t("Simulate","模拟")],["weather",t("Weather","天气")],["notes",t("Notes","笔记")],["risk",t("Risk check","风险预演")]].map(([id,label])=>
- <button key={id} onClick={()=>id==="simulate"||id==="risk"?send(id==="risk"?"premortem":id):open(id)}>{label}</button>)}</div>}
+ <div className="quick">
+ <button onClick={()=>send('search the mirror')}>{t('Mirror','镜子')}</button>
+ <button onClick={()=>send('search my reflections')}>{t('Reflections','反思')}</button>
+ <Link to="/work">{t('Follow a topic','关注话题')}</Link>
+ <Link to="/privacy">{t('Privacy','隐私')}</Link>{[["simulate",t("Simulate","模拟")],["weather",t("Weather","天气")],["notes",t("Notes","笔记")],["risk",t("Risk check","风险预演")]].map(([id,label])=>
+ <button key={id} onClick={()=>id==="simulate"||id==="risk"?send(id==="risk"?"premortem":id):open(id)}>{label}</button>)}</div>
  <form className="compose" onSubmit={e=>{e.preventDefault();send(input)}}>
  <button type="button" className="icon" aria-label={templates.more} onClick={()=>open("more")}><Plus/></button>
  <textarea ref={entry} value={input} rows={1} maxLength={1600} placeholder={t("Message Bison…","给野牛发消息…")} aria-label={t("Message Bison","给野牛发消息")}
@@ -457,13 +500,13 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <div className="box stack"><h3>{t("Chat engine","聊天引擎")}</h3>
  <p>{t("Local tools use rules. Device AI requires an already installed browser model. Base44 AI sends each open question to your app’s model provider and may use integration credits. Keep sensitive details out. Your selection lasts this session.","本地工具使用规则。设备 AI 需要浏览器已安装的模型。Base44 AI 会将开放式问题发送至模型提供商并可能消耗积分。请勿输入敏感信息。选择仅在本次会话生效。")}</p>
  {["local","device","base"].map((k,i)=><label className="row" key={k}><input type="radio" name="engine" disabled={!!busy||k==="base"&&!baseAvailable} checked={engine===k} onChange={()=>{setEngine(k);setHistory(false);record("Chat · "+k,[3,9])}}/>{[t("Local tools","本地工具"),t("Device AI","设备 AI"),"Base44 AI"+(!baseAvailable?t(" · in Base44 only"," · 仅 Base44 项目"):"")][i]}</label>)}
- {engine!=="local"&&<label className="row"><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/>{t("Include the last four chat messages as context","附上最近四条消息供参考")}</label>}</div>
+ {engine==="device"&&<label className="row"><input type="checkbox" checked={history} onChange={e=>setHistory(e.target.checked)}/>{t("Include the last four chat messages as context","附上最近四条消息供参考")}</label>}</div>
  <label className="row"><input type="checkbox" checked={eco} onChange={e=>setEco(e.target.checked)}/>{t("Reduce motion","减少动画")}</label>
- <label className="row"><input type="checkbox" checked={persist} onChange={e=>{setPersist(e.target.checked);if(!e.target.checked)try{localStorage.removeItem(storage)}catch{setError(t("Storage unavailable.","存储不可用。"))}}}/>{life?t("Save studio XP and clarity on this browser","在浏览器保存工作室经验与专注度"):t("Save game progress on this browser","在浏览器保存游戏进度")}</label>
+ <label className="row"><input type="checkbox" checked={persist} onChange={e=>{setPersist(e.target.checked);if(!e.target.checked)try{localStorage.removeItem(storage)}catch{setError(t("Storage unavailable.","存储不可用。"))}}}/>{life?t("Save studio clarity on this browser","在浏览器保存工作室专注度"):t("Save progress on this browser","在浏览器保存游戏进度")}</label>
  <p>{life?t("Continuity manages the shared pet separately. Reset clears this studio only.","Continuity 单独管理共享宠物。重置仅清除本工作室。"):t("Chat and notes last until you leave. Use an encrypted backup to keep them.","聊天与笔记仅保留至离开时。可使用加密备份保存。")}</p>
  <div className="row wrap">{menuButtons(["save","load","clear"])}</div>
  <button className="primary" onClick={()=>setDlg(null)}>{t("Done","完成")}</button></div>:
- <ToolForm kind={dlg} seed={seed} z={z} doIt={execute} busy={!!busy} preview={dlg==="speak"?w.messages.filter(m=>m.sender==="bot").at(-1)?.text?.slice(0,1800)||t("Hello, I’m Bison.","你好，我是野牛。"):brief(w.plan,result,z)}/>}
+ <ToolForm kind={dlg} seed={seed} z={z} doIt={execute} busy={!!busy} preview={dlg==="speak"?w.messages.filter(m=>!m.privateResult&&m.sender==="bot").at(-1)?.text?.slice(0,1800)||t("Hello, I’m Bison.","你好，我是野牛。"):brief(w.plan,result,z)}/>}
  {error&&<p className="failure" role="alert">{error}</p>}
  </Dialog>}
  </div>
