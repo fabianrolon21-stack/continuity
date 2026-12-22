@@ -1,3 +1,4 @@
+import {SimLink} from '@/components/linked/Lab';
 import { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Loader2, Sprout, Droplets, Sparkles, Trophy } from 'lucide-react';
@@ -178,6 +179,7 @@ export default function Garden() {
                   <div className="glass rounded-xl p-3 flex items-center gap-3">
                     <span className="text-2xl">{config?.emoji || '🌱'}</span>
                     <div className="flex-1 min-w-0">
+                  <SimLink entity="GardenPlant" row={plant}/>
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-medium truncate" style={{ color: config?.color }}>{config?.name || plant.plant_type}</p>
                         <span className="text-[9px] px-1.5 py-0.5 rounded-full capitalize bg-secondary/30 text-muted-foreground">{plant.rarity}</span>

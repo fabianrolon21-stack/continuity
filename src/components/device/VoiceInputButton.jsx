@@ -1,4 +1,6 @@
-import { useRef, useState } from 'react';
+import {inBubble} from '@/lib/containment';
+import {readCached} from '@/lib/bison/privacy/firewallPolicy';
+import { useEffect,useRef, useState } from 'react';
 import { Mic, Square } from 'lucide-react';
 import { requestMicrophone, PERMISSION_STATE } from '@/lib/device/permissions';
 
@@ -9,6 +11,7 @@ export default function VoiceInputButton({ onTranscript, onNotice, disabled }) {
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef(null);
 
+  useEffect(()=>{const abort=()=>{recognitionRef.current?.abort();setListening(false)};window.addEventListener('bison:contain',abort);return ()=>{window.removeEventListener('bison:contain',abort);recognitionRef.current?.abort()}},[]);
   const stop = () => {
     try { recognitionRef.current?.stop(); } catch (e) {}
     setListening(false);
@@ -20,6 +23,9 @@ export default function VoiceInputButton({ onTranscript, onNotice, disabled }) {
       return;
     }
 
+    if(inBubble())return;
+    if(readCached()?.lockdown||readCached()?.master_firewall||!readCached()?.channels?.tools){onNotice?.('Speech may use an online service. Review External Tools in Privacy, or type here.');return}
+    if(!window.confirm('Allow dictation for this turn? Your browser may process audio online.'))return;
     const permission = await requestMicrophone();
     if (!permission.granted) {
       onNotice?.(permission.state === PERMISSION_STATE.UNSUPPORTED
@@ -36,6 +42,7 @@ export default function VoiceInputButton({ onTranscript, onNotice, disabled }) {
       return;
     }
 
+    if(inBubble())return;
     const recognition = new Recognition();
     recognition.lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
     recognition.interimResults = false;

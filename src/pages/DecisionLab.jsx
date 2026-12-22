@@ -1,3 +1,4 @@
+import {SimLink} from '@/components/linked/Lab';
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Loader2, Brain, TrendingUp, AlertTriangle, GitBranch, Clock, Check, X, BarChart3 } from 'lucide-react';
@@ -237,6 +238,7 @@ export default function DecisionLab() {
           ) : (
             history.map((sim, i) => (
               <StaggeredItem key={sim.id} index={i}>
+                  <SimLink entity="DecisionSimulation" row={sim}/>
                 <div className="glass rounded-xl p-3">
                   <div className="flex items-start justify-between gap-2 mb-1">
                     <p className="text-xs text-foreground/80 flex-1 line-clamp-2">{sim.situation}</p>

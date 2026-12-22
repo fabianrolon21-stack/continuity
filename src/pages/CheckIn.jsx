@@ -1,3 +1,4 @@
+import {SimLink} from '@/components/linked/Lab';
 import OwnList, {useOwn} from '@/components/linked/OwnList';
 import {interact} from '@/lib/bison/face/faceEngine';
 import { useState } from 'react';
@@ -164,6 +165,7 @@ export default function CheckIn() {
           <div className="space-y-3">
             {checkins.map((c, i) => (
               <div key={i} className="glass rounded-xl p-4">
+                  <SimLink entity="CheckIn" row={c}/>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-medium">{c.date}</span>
                   <span className="text-xs text-muted-foreground">{c.steps || 0} steps</span>

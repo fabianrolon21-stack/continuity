@@ -1,3 +1,4 @@
+import {SimLink} from '@/components/linked/Lab';
 import { Link, useSearchParams } from 'react-router-dom';
 import OwnList, {useOwn} from '@/components/linked/OwnList';
 import {interact} from '@/lib/bison/face/faceEngine';
@@ -171,6 +172,7 @@ export default function Reflect() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {showFirst(entries).map(rel => (
                   <div key={rel.id} data-match={focus===rel.id} className="glass rounded-xl p-4">
+                  <SimLink entity="Relationship" row={rel}/>
                     <div className="flex items-start justify-between mb-3">
                       <div>
                         <p className="font-semibold text-sm">{rel.name}</p>
@@ -205,6 +207,7 @@ export default function Reflect() {
               <div className="space-y-3">
                 {showFirst(memories).map(entry => (
                   <div key={entry.id} data-match={focus===entry.id} className="glass rounded-xl p-4">
+                  <SimLink entity="JournalEntry" row={entry}/>
                     <p className="text-sm font-semibold">{entry.title || 'Untitled'}</p>
                     <p className="text-xs text-muted-foreground mb-2">{entry.date} · Mood {entry.mood}/10</p>
                     <p className="text-sm text-muted-foreground line-clamp-3">{entry.content}</p>

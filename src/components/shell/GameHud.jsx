@@ -38,7 +38,7 @@ export default function GameHud() {
   return (
     <>
       <header
-        className="fixed top-0 inset-x-0 z-[60]"
+        className="clarity-head fixed top-0 inset-x-0 z-[60]"
         style={{
           paddingTop: 'env(safe-area-inset-top)',
           background: 'var(--toy-ink)',
@@ -60,7 +60,7 @@ export default function GameHud() {
               style={{ background: conf.tone, color: conf.fg, border: '2.5px solid var(--toy-outline)', borderRadius: 999, boxShadow: '0 3px 0 var(--toy-outline)' }}
             >
               <span className="relative flex items-center justify-center">
-                <Icon className="w-3.5 h-3.5" strokeWidth={2.8} />
+                <span className="badge-mode">{conf.label}</span><Icon className="w-3.5 h-3.5" strokeWidth={2.8} />
                 <span className="toy-blink absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full" style={{ background: conf.fg, border: '1px solid var(--toy-outline)' }} />
               </span>
             </button>
@@ -76,7 +76,7 @@ export default function GameHud() {
             <button
               type="button"
               onClick={() => { toyFeedback('chime'); window.dispatchEvent(new CustomEvent('bison:how-to-play')); }}
-              aria-label="How to decide"
+              aria-label="How to use Bison"
               className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
               style={{ ...knob, borderRadius: 999 }}
             >

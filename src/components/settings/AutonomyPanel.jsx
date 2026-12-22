@@ -52,13 +52,13 @@ export default function AutonomyPanel() {
   const capState = (cap) => (caps[cap] === undefined ? CAP_DEFAULTS[cap] : caps[cap]);
 
   return (
-    <div className="glass rounded-xl p-5">
+    <div className="glass rounded-xl p-5 autonomy-grid">
       <div className="flex items-center gap-2 mb-3">
         <Cog className="w-4 h-4" style={{ color: accent }} />
         <h3 className="font-heading font-semibold text-sm">Bison's Autonomy</h3>
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3 justify-between">
         <div className="pr-4">
           <p className="text-sm">Allow background self-maintenance</p>
           <p className="text-xs text-muted-foreground">
@@ -74,7 +74,7 @@ export default function AutonomyPanel() {
           {USER_FACING_CAPS.map(cap => {
             const state = capState(cap);
             return (
-              <div key={cap} className="flex items-center justify-between gap-3">
+              <div key={cap} className="flex items-center gap-3 justify-between gap-3">
                 <p className="text-sm">{CAP_LABELS[cap]}</p>
                 <button
                   onClick={() => toggleCap(cap)}

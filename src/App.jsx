@@ -10,7 +10,7 @@ import Layout from '@/components/Layout';
 // Bison lives independently of any screen — the simulation starts at app boot.
 import '@/lib/bison/life/bisonSimulation';
 import ForYou from '@/pages/ForYou';
-import BisonChat from '@/pages/BisonChat';
+import BrainBasement from '@/components/linked/BrainBasement';
 import CheckIn from '@/pages/CheckIn';
 import Journal from '@/pages/Journal';
 import Reflect from '@/pages/Reflect';
@@ -35,7 +35,7 @@ import CompressionBox from '@/pages/CompressionBox';
 import Companion from '@/components/linked/Companion';
 import '@/lib/bison/runtime/autonomousWorker';
 import '@/lib/bison/kernel/boot';
-import { Suspense } from 'react';
+
 import BisonStudio from '@/pages/BisonStudio';
 // Add page imports here
 
@@ -65,14 +65,14 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Companion key={user?.id || "guest"}><Routes>
-      <Route path="/bison-studio" element={<Suspense fallback={<p role="status">Loading Bison…</p>}><BisonStudio /></Suspense>} />
+      <Route path="/bison-studio" element={<Navigate to="/bison" replace />} />
       <Route element={<Layout />}>
         <Route path="/" element={<Navigate to="/for-you" replace />} />
         <Route path="/for-you" element={<ForYou />} />
         <Route path="/sanctuary" element={<Sanctuary />} />
         <Route path="/grow" element={<Navigate to="/garden" replace />} />
         <Route path="/you" element={<Navigate to="/settings" replace />} />
-        <Route path="/bison" element={<BisonChat />} />
+        <Route path="/bison" element={<BisonStudio />} />
         <Route path="/checkin" element={<CheckIn />} />
         <Route path="/journal" element={<Journal />} />
         <Route path="/reflect" element={<Reflect />} />
@@ -80,6 +80,7 @@ const AuthenticatedApp = () => {
         <Route path="/insights" element={<Insights />} />
         <Route path="/community" element={<Community />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/lab" element={<BrainBasement />} />
         <Route path="/developer" element={<DeveloperControlPlane />} />
         <Route path="/trust" element={<TrustDashboard />} />
         <Route path="/voice" element={<VoiceStudio />} />

@@ -1,3 +1,8 @@
+import {inBubble} from '@/lib/containment'
+import {useLab} from '@/components/linked/Lab'
+import VoiceInputButton from '@/components/device/VoiceInputButton'
+import {eventBus,deviceTwin} from '@/lib/deviceTwin'
+import {useConnected} from '@/components/linked/OwnList'
 import {Link} from 'react-router-dom';
 import {useAuth} from '@/lib/AuthContext';
 import {parseCommand,answerCommand} from '@/lib/bison/link/commands';
@@ -7,7 +12,7 @@ import {permits} from '@/lib/bison/link/research';
 import {loadPolicy} from '@/lib/bison/privacy/firewallPolicy';
 import Results from '@/components/linked/Results';
 import { useRef, useState, useEffect } from "react";
-import { Volume2, VolumeX, Settings2, Network, Pause, Play, MessageCircle, Scale, Zap, History, Moon, Send, Plus, Trash2, Globe2, ShieldCheck, Timer, CircleHelp, Home, Square, Radio, Pin, Dices } from "lucide-react";
+import { Volume2, VolumeX, Settings2, Network, Pause, Play, MessageCircle, Scale, Zap, History, Moon, Send, Plus, Trash2, Globe2, ShieldCheck, Timer, Home, Square, Radio, Pin, Dices } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { translate, clamp, clean, fmt, pad, time, storage, VITALS, ITEMS, startStats, apply, need, mode, decay, fresh, calculate, randomPool, validPlan, simulate, brief, preflight, ledger, verify, seal, unseal, download, calendar, sound, lookup, modelReply } from "@/components/studio/core";
 import Sanctuary, { Fur } from "@/components/studio/Sanctuary";
@@ -73,12 +78,6 @@ function Rollup({rows,z,cancel}){
   return <div key={row.id} className="box space"><span><b>{Math.floor(n/60)}:{pad(n%60)}</b> · {row.msg}</span>
   <button className="btn" onClick={()=>cancel(row.id)}>{z?"取消":"Cancel"}</button></div>})}</div>
 }
-function Logo(){
- return <svg viewBox="0 0 99 21" fill="currentColor" width="102" aria-label="Bison" role="img">
- <path fillRule="evenodd" d="M0 1h15v3h3v6h-3v2h3v6h-3v3H0zm5 4v4h8V5zm0 8v4h8v-4zM22 1h11v4h-3v12h3v4H22v-4h3V5h-3zM40 1h15v4H42v4h10v2h3v7h-3v3H37v-4h13v-4H40v-2h-3V4h3zM62 1h12v3h3v14h-3v3H62v-3h-3V4h3zm2 4v12h8V5zM81 1h6v4h3v4h4V1h5v20h-5v-5h-3v-4h-3V9h-2v12h-5z"/>
- </svg>
-}
-
 export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  const {user}=useAuth();
  const lastQuery=useRef(null);
@@ -94,7 +93,10 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  const [guide,setGuide]=useState(0),[week,setWeek]=useState(0);
  const feed=useRef(null),seq=useRef(0),audio=useRef(null),lastCare=useRef(0),shot=useRef(null),snack=useRef(null),journal=useRef(null),pulse=useRef(null),scene=useRef(null),entry=useRef(null);
  const root=useRef(null);
- const nowMode=mode(w.stats,paused,eco),baseAvailable=!!base44;
+ const online=useConnected();
+ const [twin,setTwin]=useState(deviceTwin.state);
+ useEffect(()=>eventBus.on('twin:tick',()=>setTwin(deviceTwin.state)),[]);
+ const nowMode=user?.incident_mode||user?.force_local||!online?'LOCAL_CONTINUITY':mode(w.stats,paused,eco),baseAvailable=!!base44;
  if(!journal.current)journal.current=ledger();
  const update=patch=>setWorld(old=>({...old,...patch}));
  const toast=label=>{setNotice(label);clearTimeout(snack.current);snack.current=setTimeout(()=>setNotice(""),3600)};
@@ -107,10 +109,11 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   setLog(rows=>[event,...rows.slice(0,99)]);
   if(outcome){const j=journal.current;j.append(event).then(rows=>{if(j===journal.current)setReceipts(rows)})}
  };
+ const lab=useLab({say,move,open,setInput,stats:w.stats,busy,toast,record});
  function open(kind,data=null){setError("");setSeed(data);setDlg(kind)}
  function navigate(id){setTab(id);setDlg(null);setError("");if(feed.current)feed.current.scrollTop=0}
  function move(key,robot=false,quiet=false){
-  if(pauseRef.current||!Object.hasOwn(ITEMS,key))return;
+  if(inBubble()||pauseRef.current||!Object.hasOwn(ITEMS,key))return;
   const [, , ,hz,en,cn]=ITEMS[key],earned=robot?0:life?GROWTH_VALUES[automaticKey(key)]||0:key==="pet"?2:8;
   lastCare.current=Date.now();
   let stats=apply(world.current.stats,key);
@@ -158,7 +161,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  }
  pulse.current=()=>{
   const now=Date.now();
-  if(pauseRef.current)return;
+  if(inBubble()||pauseRef.current)return;
   const due=alarms.current.filter(x=>x.due<=now);
   if(due.length){setTimers(alarms.current.filter(x=>x.due>now));due.forEach(fire)}
   if(document.hidden)return;
@@ -176,7 +179,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
    }
   }catch{/* Storage is optional. */}
   const unsub=life?.subscribe(snap=>{
-   if(pauseRef.current)return;
+   if(inBubble()||pauseRef.current)return;
    const cur=world.current.stats,stats=syncLife(cur,snap.stats);
    if(stats.some((v,i)=>Math.abs(cur[i]-v)>.05))update({stats});
   });
@@ -206,7 +209,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  },[persist,w.xp,w.stats]);
  useEffect(()=>{
   if(paused)return;
-  const id=setInterval(()=>{if(!document.hidden)open("break")},7200000);
+  const id=setInterval(()=>{if(!inBubble()&&!document.hidden)open("break")},7200000);
   return()=>clearInterval(id);
  },[paused]);
  useEffect(()=>{if(feed.current&&tab==="chat"&&w.messages.length)feed.current.scrollTop=feed.current.scrollHeight},[w.messages,busy,tab]);
@@ -223,6 +226,8 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  }
 
  async function execute(k,d={}){
+  if(inBubble())return;
+  if((user?.force_local||user?.incident_mode)&&['weather','wiki','fx'].includes(k)){setError('Local mode · online tools are resting.');return}
   const j=begin(k,45000);if(!j)return;
   setError("");const live=()=>job.current===j&&!pauseRef.current;
   const {msg,when,delay,file,pass,system}=d;
@@ -305,12 +310,14 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   }finally{end(j)}
  }
  async function send(value){
-  const raw=clean(value,1600);if(!raw||pauseRef.current)return;
+  const raw=clean(value,1600);if(!raw||inBubble()||pauseRef.current)return;
   const {key,data}=localIntent(raw);
   if(key==="stop"){freeze();setInput("");return}
   if(job.current)return;
   navigate("chat");setInput("");
+  if(await lab.route(raw)||inBubble())return;
   const cmd=parseCommand(raw,lastQuery.current);
+  if(cmd?.web&&(user?.force_local||user?.incident_mode)){say('Local mode · web access is paused.');return}
   lastQuery.current=cmd?.tables?cmd:null;
   if(cmd && !cmd.care && cmd.math===undefined && !cmd.stats){
     const j=begin('search',40000);if(!j)return;
@@ -359,7 +366,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   let style="";
   if(guideInput)try{
    const info=guideInput(raw,w.messages.filter(m=>!m.privateResult&&m.sender==="me").slice(-4));
-   if(info.block){answer(info.block);return}
+   if(info.block){await lab.route(raw,true);return}
    style=info.style;
    record("SPS6 · "+style,[1,2,15,17,28,32]);
   }catch{answer(t("The app could not check this request. No model was called.","无法检查请求。未调用模型。"));return}
@@ -387,7 +394,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  }
 
  const templates={
-   packages:t("33 packages","33 个模块"),settings:t("Settings","设置"),tour:t("Quick tour","快速指南"),
+   packages:t("43 packages","43 个模块"),settings:t("Settings","设置"),tour:t("Quick tour","快速指南"),
    break:t("Time for a break","该休息了"),more:t("Quick tools","快捷工具")
  };
  const title=templates[dlg]||TOOLS[dlg]&&t(...TOOLS[dlg].slice(1));
@@ -409,13 +416,13 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   [Dices,t("Let’s play","一起玩"),t("Toss the ball","抛个球"),()=>move("ball")]
  ];
  return <div ref={root} className={"bsn"+(nowMode!=="FULL"?" eco":"")} lang={z?"zh-CN":"en"}>
- <style>{CSS}</style>
+ <style>{CSS}</style>{lab.node}
  <div className="shell">
  <header className="space mast">
  <div className="row brand">{home&&<Link to={home} className="icon" aria-label={t("Return home","返回首页")} title={t("Return home","返回首页")}><Home/></Link>}
- <Logo/><span className="ai">AI</span></div>
+ <button className="btn lab-open" onClick={lab.open} disabled={!!busy}>🫧 {t('Lab','模拟')}</button>{twin.mode==='SIMULATED'&&<Link className="mini" to="/lab">Twin {Math.round(twin.battery)}%</Link>}</div>
  <div className="row controls">
- <button className="pack" onClick={()=>open("packages")}><Network/>33 <span>{t("packages","个模块")}</span></button>
+ <button className="pack" onClick={()=>open("packages")}><Network/>43 <span>{t("packages","个模块")}</span></button>
  <button className="icon" aria-label={muted?t("Sound on","开启声音"):t("Sound off","静音")} onClick={()=>{if(muted)sound(audio);setMuted(!muted)}}>{muted?<VolumeX/>:<Volume2/>}</button>
  <button className="icon" title={t("Pause studio","暂停工作室")} aria-label={t("Pause studio","暂停工作室")} onClick={freeze}><Pause/></button>
  <button className="icon" aria-label={templates.settings} onClick={()=>open("settings")}><Settings2/></button>
@@ -425,7 +432,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <button className="primary" onClick={()=>{setPaused(false);if(life)update({stats:syncLife(w.stats,life.snapshot().stats)})}}><Play/>{t("Resume","继续")}</button>
  {home&&<Link to={home}>{t("Leave studio","离开工作室")}</Link>}</div>:
  <main>
- <Sanctuary key={week} z={z} w={w} active={active} sky={sky} auto={auto}
+ <Sanctuary key={week} z={z} w={twin.mode==='SIMULATED'?{...w,stats:twin.needs}:w} active={active} sky={sky} auto={auto}
  setAuto={val=>{setAuto(val);lastCare.current=Date.now();record(val?t("Auto-care enabled","开启自动照料"):t("Auto-care off","关闭自动照料"),[4,5,9]);toast(val?t("Bison can now feed, drink, play and rest on its own.","野牛可以自己进食、喝水、玩耍和休息。"):t("Auto-care off","自动照料已关闭"))}}
  move={move} shared={!!life} compact={tab!=="chat"} changeSky={()=>setSky(sky==="clear"?"rain":sky==="rain"?"snow":"clear")}/>
  <section className="workspace panel">
@@ -438,7 +445,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <div className="botline"><span className="avatar"><Fur face/></span>
  <div><div className="who">Bison <span>AI</span></div>
  <div className="bubble"><strong>{t("Hey, I’m Bison!","你好，我是野牛！")}</strong>
- <p>{t("What’s on your mind? We can work through a decision, set a reminder, or just play for a bit.","你在想什么？我们可以一起做决定、设置提醒，或者玩一会儿。")}</p></div></div></div>
+ <p>{t("What’s on your mind? Try a “what if”, search your reflections, or toss me an apple. 稳住.","你在想什么？我们可以一起做决定、设置提醒，或者玩一会儿。")}</p></div></div></div>
  <div className="ideas">
  {suggestions.map(([I,label,sub,go],i)=><button key={i} onClick={go}><i><I/></i><div><b>{label}</b><small>{sub}</small></div></button>)}
  </div></div>}
@@ -449,7 +456,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <div className="bubble">{m.text}{m.privateResult&&<Results data={m.privateResult} send={send}/>}{m.link&&<a href={m.link} target="_blank" rel="noreferrer">{t("Source","来源")}</a>}</div></div></div>)}
  {busy&&<div className="row mini"><Radio/>{busy.name==="ai"?t("Waiting for a reply…","正在等待回答…"):t("Working…","处理中…")}</div>}
  </div></>}
- {tab==="decide"&&<Choices z={z} plan={w.plan} setPlan={plan=>{update({plan});setResult(null)}} res={result} run={()=>compare()} open={open}/>}
+ {tab==="decide"&&<><button className="btn" onClick={()=>lab.route(w.plan.q||"Test a decision",true)}>🫧 Try four branches</button><Choices z={z} plan={w.plan} setPlan={plan=>{update({plan});setResult(null)}} res={result} run={()=>compare()} open={open}/></>}
  {tab==="actions"&&<div className="stack">
  <div><h2>{t("Actions","操作")}</h2><p>{t("Review each action before it runs. AI replies can’t start actions.","执行前请检查每项操作。AI 回复无法触发操作。")}</p></div>
  {!!timers.length&&<Rollup rows={timers} z={z} cancel={cancel}/>}
@@ -461,11 +468,11 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <p>{t("Ed25519 signs outcomes with a temporary session key when supported. Verification covers the retained rows only. It cannot prove your identity, delivery or completeness.","支持时使用临时 Ed25519 会话密钥签署结果。验证仅涵盖保留的记录，不能证明身份、送达或完整性。")}</p>
  <button className="btn" disabled={!receipts.length||!!busy} onClick={()=>execute("verify")}><ShieldCheck/>{t("Verify receipts","验证记录")}</button>
  {receipts.slice().reverse().map(r=><p key={r.n}>#{r.n} {r.label} · {r.outcome} · {r.signature?"Ed25519":t("Unsigned","未签名")}<br/>{r.hash}</p>)}</details>
- {log.map((event,i)=><div className="event" key={i}><time>{time(event.at)}</time><div><b>{event.label}</b> {event.outcome}<small>{event.ids.map(id=>"#"+id).join("  ")}</small></div></div>)}
+ {lab.activity.slice(0,12).map((e,i)=><p key={i}>{time(e.at)} · {e.label}</p>)}{log.map((event,i)=><div className="event" key={i}><time>{time(event.at)}</time><div><b>{event.label}</b> {event.outcome}<small>{event.ids.map(id=>"#"+id).join("  ")}</small></div></div>)}
  </div>}
  </div>
  {tab==="chat"&&<footer>
- <div className="quick">
+ <div className="quick">{lab.tray}
  <button onClick={()=>send('search the mirror')}>{t('Mirror','镜子')}</button>
  <button onClick={()=>send('search my reflections')}>{t('Reflections','反思')}</button>
  <Link to="/work">{t('Follow a topic','关注话题')}</Link>
@@ -475,17 +482,18 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <button type="button" className="icon" aria-label={templates.more} onClick={()=>open("more")}><Plus/></button>
  <textarea ref={entry} value={input} rows={1} maxLength={1600} placeholder={t("Message Bison…","给野牛发消息…")} aria-label={t("Message Bison","给野牛发消息")}
  onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();send(input)}}}/>
- {busy?<button className="send" type="button" aria-label={t("Stop","停止")} onClick={stopJob}><Square/></button>:<button className="send" aria-label={t("Send","发送")} disabled={!input.trim()}><Send/></button>}
+ <VoiceInputButton disabled={!!busy} onTranscript={text=>setInput(v=>(v+' '+text).trim().slice(0,1600))} onNotice={toast}/>
+ {busy?<button className="send"  type="button" aria-label={t("Stop","停止")} onClick={stopJob}><Square/></button>:<button className="send" aria-label={t("Send","发送")} disabled={!input.trim()}><Send/></button>}
  </form>
  <div className="space footnote"><button onClick={()=>open("settings")}><span className="dot"/>{engineLabel}<span>·</span>{nowMode.replace("_CONTINUITY","")}</button>
- <button onClick={()=>{setGuide(0);open("tour")}}><CircleHelp size={15}/>{templates.tour}</button></div>
+ <button onClick={lab.open}>{lab.line||templates.tour}</button></div>
  </footer>}
  </section>
  </main>}
  </div>
  {notice&&!dlg&&<div className="snack" role="status">{notice}</div>}
  {dlg&&<Dialog key={dlg} z={z} heading={title} close={()=>{if(busy&&busy.name!=="ai")stopJob();setDlg(null)}}>
- {dlg==="packages"?<Registry z={z} log={log}/>:dlg==="more"?<div className="toolgrid">{menuButtons(["timer","notes","weather","fx","terms","wiki","save","load"])}</div>:
+ {dlg==="packages"?<Registry z={z} log={log} run={p=>{navigate("chat");lab.route("What if I use "+p.name+" today?",true)}}/>:dlg==="more"?<div className="toolgrid">{menuButtons(["timer","notes","weather","fx","terms","wiki","save","load"])}</div>:
  dlg==="tour"?<div className="stack"><small>{guide+1} / {guideSteps.length}</small><p>{guideSteps[guide]}</p>
  <button className="primary" onClick={()=>guide===guideSteps.length-1?setDlg(null):setGuide(guide+1)}>{guide===guideSteps.length-1?t("Done","完成"):t("Next","下一步")}</button></div>:
  dlg==="break"?<div className="stack"><p>{t("You’ve had the studio open for two hours. Consider stepping away for a stretch.","工作室已打开两小时。可以离开屏幕休息一下。")}</p>

@@ -87,7 +87,7 @@ export default function HubDrawer({ open, onClose }) {
         className="toy-press w-full min-h-[44px] toy-font text-[11px] font-extrabold no-tap-highlight mt-1"
         style={{ background: 'var(--toy-cream)', color: '#1E1626', border: '3px solid var(--toy-outline)', borderRadius: 14, boxShadow: '0 4px 0 var(--toy-outline)' }}
       >
-        How to play
+        How to use Bison
       </button>
     </ToySheet>
   );

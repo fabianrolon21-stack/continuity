@@ -1,3 +1,4 @@
+import {SimLink} from '@/components/linked/Lab';
 import OwnList, {useOwn} from '@/components/linked/OwnList';
 import {interact} from '@/lib/bison/face/faceEngine';
 import { useState } from 'react';
@@ -139,6 +140,7 @@ export default function Journal() {
           <div className="space-y-3">
             {entries.map(entry => (
               <div key={entry.id} className="glass rounded-xl p-5">
+                  <SimLink entity="JournalEntry" row={entry}/>
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div>
                     <p className="text-sm font-semibold">{entry.title || 'Untitled'}</p>

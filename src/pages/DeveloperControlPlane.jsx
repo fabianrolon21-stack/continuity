@@ -1,3 +1,4 @@
+import BrainBasement from '@/components/linked/BrainBasement';
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { PageHeader, EmptyState } from '@/components/MicroAnimations';
@@ -90,11 +91,11 @@ export default function DeveloperControlPlane() {
   }
 
   const accent = 'hsl(0 70% 50%)';
-  const computeMode = incidentState ? getComputeMode(incidentState) : 'UNKNOWN';
+  const computeMode = incidentState?.incident_mode||incidentState?.force_local?'LOCAL_CONTINUITY':incidentState ? getComputeMode(incidentState) : 'UNKNOWN';
 
   const incidentActions = [
     { cap: DEVELOPER_CAPABILITIES.ENTER_INCIDENT_MODE, label: 'Enter Incident Mode', icon: AlertTriangle, fn: () => base44.auth.updateMe({ incident_mode: true }).then(() => ({ message: 'Incident mode activated. Pipeline switched to LOCAL_CONTINUITY mode.' })) },
-    { cap: DEVELOPER_CAPABILITIES.EXIT_INCIDENT_MODE, label: 'Exit Incident Mode', icon: CheckCircle, fn: () => base44.auth.updateMe({ incident_mode: false }).then(() => ({ message: 'Incident mode deactivated. Pipeline resumed FULL mode.' })) },
+    { cap: DEVELOPER_CAPABILITIES.EXIT_INCIDENT_MODE, label: 'Exit Incident Mode', icon: CheckCircle, fn: () => base44.auth.updateMe({ incident_mode: false }).then(() => ({ message: 'Incident mode deactivated. Compute mode refreshed.' })) },
     { cap: DEVELOPER_CAPABILITIES.FORCE_LOCAL_MODE, label: incidentState?.force_local ? 'Disable Force Local' : 'Force Local Mode', icon: Cpu, fn: () => base44.auth.updateMe({ force_local: !incidentState?.force_local }).then(() => ({ message: `Force local mode ${!incidentState?.force_local ? 'enabled' : 'disabled'}.` })) },
     { cap: DEVELOPER_CAPABILITIES.DISABLE_AUTOMATION, label: incidentState?.automation_disabled ? 'Enable Automation' : 'Disable Automation', icon: Ban, fn: () => base44.auth.updateMe({ automation_disabled: !incidentState?.automation_disabled }).then(() => ({ message: `Automation ${!incidentState?.automation_disabled ? 'disabled' : 'enabled'}.` })) },
   ];
@@ -103,6 +104,7 @@ export default function DeveloperControlPlane() {
     <div>
       <PageHeader title="Developer Control Plane" subtitle="System administration & incident response" accent={accent} />
       <div className="px-6 lg:px-10 pb-8 space-y-4">
+        <BrainBasement embedded/>
         {incidentState?.incident_mode && (
           <div className="glass rounded-xl p-4 flex items-center gap-3 border border-destructive/30">
             <AlertTriangle className="w-5 h-5 text-destructive" />

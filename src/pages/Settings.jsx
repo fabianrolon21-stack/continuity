@@ -1,3 +1,4 @@
+import {SleepSettings} from '@/components/linked/BrainBasement';
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { getTokenBalance } from '@/lib/tokens';
@@ -119,7 +120,7 @@ export default function Settings() {
 
   return (
     <div>
-      <PageHeader title="Settings" subtitle="Personalize your experience" accent={accent} />
+      <PageHeader title="Settings" subtitle="Personalize your experience" accent={accent} /><SleepSettings/>
       <div className="px-6 lg:px-10 pb-8 space-y-4">
         <div className="glass rounded-xl p-5 flex items-center gap-4">
           <div className="w-12 h-12 rounded-full bg-gold/10 flex items-center justify-center">

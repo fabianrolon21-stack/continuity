@@ -21,7 +21,7 @@ import { initLanguage } from '@/lib/localization';
 import { startPresenceLoop, recordInteraction, getPresenceState } from '@/lib/bison/presenceManager';
 import { useAtmosphericLighting } from '@/lib/ambiance/atmosphericLighting';
 
-export default function Layout() {
+export default function AppShell() {
   useOrchestrator();
   const location = useLocation();
   const [tokenBalance, setTokenBalance] = useState(null);
@@ -80,11 +80,11 @@ export default function Layout() {
       </aside>
 
       <main
-        className="lg:ml-64 min-h-screen pb-32 lg:pb-8"
+        className={'lg:ml-64 min-h-screen '+(location.pathname==='/bison'?'studio-shell':'pb-32 lg:pb-8')}
         style={{ paddingTop: 'calc(58px + env(safe-area-inset-top))' }}
       >
         <div className={location.pathname === '/sanctuary' ? 'hidden lg:block' : ''}>
-          <SectionNav hub={activeHub} sections={sections} />
+          {!['/bison','/lab'].includes(location.pathname)&&<SectionNav hub={activeHub} sections={sections} />}
         </div>
         <div key={location.pathname} className={reduceMotion ? '' : 'route-arrive'}>
           <AppErrorBoundary key={location.pathname}>

@@ -1,3 +1,4 @@
+import {Suggestion} from '@/components/linked/BrainBasement';
 import {Research} from '@/components/linked/Results';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -51,7 +52,7 @@ export default function ForYou() {
           <Stamp state={quickAccess.reason === 'cold_start' ? 'slacking' : 'lockedIn'} compact />
         </header>
 
-        <Link to="/bison-studio" className="toy-font flex items-center justify-between rounded-2xl px-4 py-3 font-bold" style={{background:'var(--toy-spring)', color:'var(--toy-outline)'}}>
+        <Link to="/bison" className="toy-font flex items-center justify-between rounded-2xl px-4 py-3 font-bold" style={{background:'var(--toy-spring)', color:'var(--toy-outline)'}}>
           <span>Bison Studio</span><span className="text-sm">Chat & care</span>
         </Link>
         <BisonHudStrip
@@ -62,7 +63,7 @@ export default function ForYou() {
           questRoute={latestCheckin ? '/bison' : '/checkin'}
         />
 
-        <Research compact/>
+        <Suggestion/><Research compact/>
         <section>
           <p className="toy-font text-[10px] tracking-[0.18em] uppercase mb-2" style={{ color: 'var(--toy-ink-soft)' }}>
             {quickAccess.reason === 'cold_start' ? 'Start here' : 'Your top three'}
@@ -84,7 +85,7 @@ export default function ForYou() {
               <LayoutGrid className="w-3.5 h-3.5" /> All tools
             </button>
           </div>
-          <ToyBentoGrid tiles={BENTO} />
+          <ToyBentoGrid tiles={BENTO.slice(0,6)} />
         </section>
 
         <section className="toy-card p-3">
