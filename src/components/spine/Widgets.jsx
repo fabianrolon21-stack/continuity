@@ -1,3 +1,4 @@
+import {useAuth} from '@/lib/AuthContext'
 import {motion,useReducedMotion} from 'framer-motion'
 import {useId,useEffect,useState} from 'react'
 import {Link} from 'react-router-dom'
@@ -9,9 +10,10 @@ export const pct=n=>n==null?'—':Math.round(100*n)+'%'
 export const score=n=>n==null?'—':Number(n).toFixed(3)
 export const stamp=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})
 export function usePolicy(){
+ const {user}=useAuth()
  const [p,set]=useState(readCached)
  useEffect(()=>{const refresh=()=>set(readCached());refresh();window.addEventListener('continuity:policy',refresh);return()=>window.removeEventListener('continuity:policy',refresh)},[])
- return {p,open:connectivityState(p).open}
+ return {p,open:user?.force_local||user?.incident_mode?[]:connectivityState(p).open}
 }
 export function Glider({id}){
  const reduced=useReducedMotion()

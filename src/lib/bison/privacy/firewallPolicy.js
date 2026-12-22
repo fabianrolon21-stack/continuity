@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════
 // EXTERNAL COMMUNICATION POLICY (Package 44)
-// The firewall is ON by default. Nothing leaves the
-// runtime until the user opens a specific channel.
+// Optional channels start closed. Sign-in and approved account saves
+// are handled separately from third-party integrations.
 // Lockdown overrides every other setting, always.
 // ═══════════════════════════════════════════════
 
@@ -40,8 +40,8 @@ export function readCached() {
 
 export async function loadPolicy({ force = false } = {}) {
   if (cached && !force) return cached;
+  const version=revision;
   try {
-    const version=revision;
     const user = await base44.auth.me();
     if(version!==revision)return readCached();
     const stored = user?.privacy_policy || {};
@@ -51,23 +51,32 @@ export async function loadPolicy({ force = false } = {}) {
       channels: { ...DEFAULT_POLICY.channels, ...(stored.channels || {}) },
     };
   } catch (e) {
-    cached = DEFAULT_POLICY;
+    if(version===revision)cached={...DEFAULT_POLICY,lockdown:!!cached?.lockdown};
   }
-  return cached;
+  announce();
+  return readCached();
 }
 
 export async function savePolicy(next) {
-  revision++;
-  cached = {
-    ...DEFAULT_POLICY,
-    ...next,
-    channels: { ...DEFAULT_POLICY.channels, ...(next.channels || {}) },
-  };
-  try {
-    announce();
-    await base44.auth.updateMe({ privacy_policy: cached });
-  } catch {cached=DEFAULT_POLICY;announce()}
-  return cached;
+  const before=readCached()
+  const version=++revision
+  const wanted={...DEFAULT_POLICY,...next,channels:{...DEFAULT_POLICY.channels,...next.channels}}
+  // A closure takes effect immediately. Opening waits for a successful save.
+  cached={...wanted,master_firewall:before.master_firewall||wanted.master_firewall,
+    lockdown:before.lockdown||wanted.lockdown,
+    channels:Object.fromEntries(CHANNELS.map(({id})=>[id,before.channels?.[id]===true&&wanted.channels[id]===true]))}
+  announce()
+  try{
+    await base44.auth.updateMe({privacy_policy:wanted})
+    if(version===revision){cached=wanted;announce()}
+  }catch{
+    if(version===revision){
+      cached={...DEFAULT_POLICY,lockdown:!!(before.lockdown||wanted.lockdown)}
+      announce()
+    }
+    return {...readCached(),saveFailed:true}
+  }
+  return readCached()
 }
 
 export async function setChannel(channelId, enabled) {

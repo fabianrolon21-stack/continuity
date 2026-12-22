@@ -188,6 +188,7 @@ export async function run(action:string,input:any={}){
    const {train,targets,ds}=chronological(rows,last.n||0)
    if(last.at&&targets.some(t=>t.t<=last.at||t.availableAt&&t.availableAt<=last.revealed))throw Error('The confirmation window needs fresh outcomes.')
    const commitment=await digest(targets)
+   Object.assign(ds,{commitment})
    if(version!==epoch)return
    await disk(owner,'sealed:'+ds.id,targets)
    const meta=blind(targets).map(row=>source==='personal'?row:{id:row.id,t:row.t,order:row.order})

@@ -25,18 +25,22 @@ for(const m of catalogue){
 }
 for(const kind of nulls){
  const sets=makeSurrogates(rows.slice(0,34).map(x=>x.y),kind)
- assert.equal(sets.length,999)
+ assert.equal(sets.length,1999)
  assert(sets.every(a=>a.length===34&&a.every(y=>[0,1].includes(y))))
 }
 const opts={scales:SCALES,seed:820,kind:'iid_shuffle',source:'manual',budget:18}
 const models=search(rows,opts)
 assert.deepEqual(models,search(chronological(changed).train,opts))
+ds.commitment=await digest(targets)
+await assert.rejects(freeze(ds,[...rows.slice(0,-1),targets[0]],opts,models))
 const frozen=await freeze(ds,rows,opts,models)
 const packet=await predictBatch(frozen,blind(targets))
 assert.deepEqual(packet.values,(await predictBatch(frozen,blind(chronological(changed).targets))).values)
 await assert.rejects(predictBatch(frozen,targets))
 await assert.rejects(predictBatch({...frozen,alpha:1},blind(targets)))
 await assert.rejects(reveal({ds,targets,packet:{...packet,values:[]},frozen}))
+await assert.rejects(reveal({ds,targets:targets.map(x=>({...x,y:1-x.y})),packet,frozen}))
+assert.equal(ds.holdoutTouched,0)
 const output=await reveal({ds,targets,packet,frozen})
 assert.equal(output.verdict,'survives')
 assert(output.survivingModelIds.includes('periodic'))
@@ -51,7 +55,7 @@ const dp=await predictBatch(df,blind(drift.targets))
 assert.equal((await reveal({ds:drift.ds,targets:drift.targets,packet:dp,frozen:df})).verdict,'inconclusive')
 assert.deepEqual(values,original)
 assert(fitWall([0,1,2].map(i=>({axis:'data',level:i,dataN:64*2**i,infoGainBits:.03,deltaCI:[-.01,.01]})),'data').found)
-console.log('PASS chronology, past-only features, 24 families, five surrogates, 999 trials, BH, seal checks, score, drift and three sweeps')
+console.log('PASS chronology, past-only features, 24 families, five surrogates, 1999 trials, BH, seal checks, score, drift and three sweeps')
 const form={title:'Try another shift',claim:'I will be glad',type:'Work',probability:.7,stakes:'med',windowDays:7}
 const time=1700000000000
 const item=await sealPrediction(form,{energy:30,stress:20},[],time)
@@ -87,3 +91,18 @@ for(let i=1;i<=24;i++){
 assert.equal((await canary('periodic',43)).passed,true)
 console.log('Independent-noise controls flagged',noiseWins,'of 24. Periodic control passed.')
 assert.equal(noiseWins,0)
+
+// Full budget must allow a single real signal to survive the q correction.
+const known=synthetic('iid',400,305).map(r=>({...r,x:{type:'Other',hour:9,energy:r.y?86:20,stress:10,rested:false}}))
+const options={...opts,seed:453,kind:'block_shuffle',source:'personal',budget:24}
+const study=chronological(known),rank=search(study.train,options)
+const ff=await freeze(study.ds,study.train,options,rank),pp=await predictBatch(ff,blind(study.targets))
+const verdict=await reveal({ds:study.ds,frozen:ff,packet:pp,targets:study.targets})
+assert.equal(ff.hypotheses,57)
+assert.deepEqual(verdict.survivingModelIds,['energy'])
+const rule=ruleFrom(ff.artifacts.find(x=>x.id==='energy'),verdict)
+assert.equal(rule.active,false)
+assert.equal(rule.condition,'energy < 40')
+assert.equal(rule.evidenceModelId,ff.hash)
+assert.throws(()=>chronological(known.map(x=>({...x,availableAt:999999}))))
+console.log('PASS full budget, personal signal detected with q',verdict.scores[0].fdrQ,'and inactive reminder. Delayed labels excluded.')

@@ -1,5 +1,7 @@
 import {avg,loss,brier,catalogue,personal,seeded,train,predict,SCALES,nulls,chronological,type EventRow} from './model.ts'
-export const B=999, alpha=.05
+// 57 comparisons at the largest budget. The smallest adjusted p for one
+// winner must be strictly below 0.05 even after the full correction.
+export const B=1999, alpha=.05
 const round=(n:number)=>Number(n.toFixed(5))
 export function adjust(p:number[],count=p.length){
  const out=p.map(()=>1),order=p.map((_,i)=>i).sort((a,b)=>p[a]-p[b])
@@ -130,7 +132,8 @@ export async function digest(a:any){
 }
 export async function freeze(ds:any,rows:EventRow[],opts:any,models:any[]){
  if(ds.holdoutTouched!==0||!ds.locked)throw Error('Only an untouched holdout can be frozen.')
- const data={...candidatesFor(rows,opts,models),datasetId:ds.id,targets:ds.holdoutIds,frozenAt:new Date().toISOString(),status:'frozen'}
+ if(rows.some(r=>ds.holdoutIds.includes(r.id))||rows.length>ds.trainEndIndex)throw Error('The training window overlaps the holdout.')
+ const data={...candidatesFor(rows,opts,models),trainingHash:await digest(rows),outcomeCommitment:ds.commitment,datasetId:ds.id,targets:ds.holdoutIds,frozenAt:new Date().toISOString(),status:'frozen'}
  return {...data,hash:await digest(data)}
 }
 export async function predictBatch(frozen:any,targets:EventRow[]){
@@ -164,9 +167,10 @@ export async function reveal(input:any){
  const {hash,...model}=frozen
  const {hash:ph,...payload}=packet
  if(await digest(model)!==hash||await digest(payload)!==ph||packet.modelHash!==hash||JSON.stringify(frozen.targets)!==JSON.stringify(targets.map(t=>t.id)))throw Error('Seal mismatch.')
+ if(model.outcomeCommitment&&await digest(targets)!==model.outcomeCommitment)throw Error('Outcome commitment mismatch.')
  if(ds.holdoutTouched!==0)throw Error('Already revealed.')
  ds.holdoutTouched=1
- const y=targets.map(r=>r.y),ref=y.map(()=>frozen.baseline),nullSet=makeSurrogates(y,frozen.opts.kind,frozen.opts.seed+1)
+ const y=targets.map(r=>r.y),ref=y.map(()=>frozen.baseline),nullSet=makeSurrogates(y,frozen.opts.kind,frozen.opts.seed+1,frozen.permutations)
  const baselineValue=avg(y.map((v,i)=>loss(ref[i],v)))
  const drift=Math.abs(avg(y.slice(0,y.length>>1))-avg(y.slice(y.length>>1)))>.35||Math.abs(avg(y)-frozen.baseline)>.35
  const curves:any[]=[],scores:any[]=[],previous:Record<string,number[]>={}

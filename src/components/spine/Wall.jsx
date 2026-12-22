@@ -96,7 +96,7 @@ export default function Wall(){
  <button className="b-primary" disabled={events.length<min||!!running} onClick={()=>go('collect',{source})}>Seal holdout</button>
  <Link to="/lab?mode=Canary">Try a synthetic example</Link></>}
  {i===1&&<>
- <p>Compare with a training-rate forecast. Choose how to build 999 control series.</p>
+ <p>Compare with a training-rate forecast. Choose how to build 1,999 control series.</p>
  <select value={kind} aria-label="Baseline" onChange={e=>setKind(e.target.value)}>{nulls.map(k=><option key={k} value={k}>{names[k]}</option>)}</select>
  <small>Blocks retain short stretches of order. Phase shuffling maps a continuous surrogate back to the original count of ones.</small>
  <button className="b-primary" disabled={!!running} onClick={()=>go('ghost',{kind})}>Shuffle preview</button></>}
@@ -113,7 +113,7 @@ export default function Wall(){
  <small>{m.complexityBits.toFixed(1)} complexity bits · {m.status==='candidate'?'Candidate':'Discarded in discovery'}</small></div>)}</>}
  {i===4&&<>
  <p>Lock the model, targets, budget and test rules before predicting. Nothing can be tuned on the holdout.</p>
- <p>Log-loss skill · α 0.05 · 999 controls · BH adjustment · 95% block interval · {s.models.length*2+9} budgeted comparisons</p>
+ <p>Log-loss skill · α 0.05 · 1,999 controls · BH adjustment · 95% block interval · {s.models.length*2+9} budgeted comparisons</p>
  {s.frozen?<><strong className="s-stamp">Frozen</strong><code>{s.frozen.hash}</code>
  <button disabled={!!running} className="b-primary" onClick={()=>go('predict')}>Predict unseen outcomes</button></>:<button disabled={!!running} className="b-primary" onClick={()=>go('freeze')}><LockKeyhole size={17}/>Freeze models</button>}</>}
  {i===5&&<>
@@ -128,7 +128,7 @@ export default function Wall(){
  {['data','compute','complexity'].map(axis=><ScaleChart key={axis} axis={axis} r={s.report}/>)}{next}</>}
  {i===8&&<>
  <h3>{s.report.verdict.replaceAll('_',' ')}</h3><p>{s.report.summary}</p><ScaleChart axis="data" r={s.report}/>
- <small>A plateau needs less than 0.01 additional bits per doubling and a paired interval that includes zero. This is an estimate over the tested range.</small>{next}</>}
+ <small>These are three fixed budgets per axis. The data chart reuses the family chosen in discovery. A plateau needs less than 0.01 additional bits per doubling and a paired interval that includes zero. This is an estimate over the tested range.</small>{next}</>}
  {i===9&&<>
  <Report r={s.report}/><p>What’s missing? Name one factor the model never saw. Revisit the question with a fresh window.</p>
  <button className="b-primary" disabled={!!running} onClick={()=>go('finish')}>Save to Vault & start fresh</button></>}

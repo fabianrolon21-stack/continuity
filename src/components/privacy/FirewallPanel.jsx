@@ -7,6 +7,12 @@ import {usePolicy} from '@/components/spine/Widgets'
 export default function FirewallPanel(){
   const {p}=usePolicy(),locked=p.lockdown
   const [confirming,setConfirming]=useState(false)
+  const [message,show]=useState('')
+  const change=async fn=>{
+    const state=await fn()
+    show(state.saveFailed?'Account save failed. The local lock remains in place. Try again when connected.':'Privacy settings saved.')
+    setConfirming(false)
+  }
   return <div className="space-y-4">
     <div className="b-lab"><article><Firewall compact/></article></div>
       <div className="glass rounded-xl p-5 border" style={{ borderColor: 'hsl(0 70% 50% / 0.3)' }}>
@@ -17,9 +23,10 @@ export default function FirewallPanel(){
         <p className="text-xs text-muted-foreground mb-4">
           Closes optional channels and pauses queued writes. Sign-in and saving the lock still use your account.
         </p>
+        {message&&<p role="status">{message}</p>}
         {locked ? (
           <button
-            onClick={async () => await liftLockdown()}
+            onClick={() => change(liftLockdown)}
             className="w-full py-2.5 rounded-lg bg-secondary text-sm font-medium"
           >
             Lift Lockdown
@@ -27,7 +34,7 @@ export default function FirewallPanel(){
         ) : confirming ? (
           <div className="flex gap-2">
             <button
-              onClick={async () => { await engageLockdown(); setConfirming(false); }}
+              onClick={() => change(engageLockdown)}
               className="flex-1 py-2.5 rounded-lg bg-destructive text-destructive-foreground text-sm font-medium"
             >
               Confirm Lockdown

@@ -1,3 +1,4 @@
+import {calibration} from '@/lib/wall/hindsight'
 import {useTwin,rememberThread,snapshot} from '@/lib/wall/state'
 import {Meters} from '@/components/spine/Widgets'
 import {useState,useEffect,useRef} from 'react'
@@ -197,7 +198,17 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
    note(intent+' · '+line)
    if(/^deep sleep( now)?$/i.test(raw)){void sleep();return true}
    if(/^(what can you do|help|tools|commands|功能)\??$/i.test(raw)){
-    say('稳住 · I can search your loaded reflections, Mirror, people, memories and decisions. Say “what if” for four paths in a private bubble. Open the Lab for the toolkit, Deep Sleep or a memory refresh.','Toolkit','bot','',{})
+    say('稳住 · I can search your loaded reflections, Mirror, people, memories and decisions. Say “what if” for four paths in a private bubble. Try “show my calibration” or “search my threads”. Lab has Wall tests, Council and Deep Sleep.','Toolkit','bot','',{})
+    return true
+   }
+   if(/^(?:search|show|find|check|how is|what(?:’s| is))\s+(?:my |the )?(?:threads?|verdicts?|wall reports?|confirmed insights?|calibration|shadow score|predictions?)(?:\b|$)/i.test(raw)){
+    const local=snapshot(),summary=calibration(local.predictions),shadow=calibration(local.predictions,'All',true)
+    const q=raw.replace(/^.*?\b(threads?|verdicts?|wall reports?|confirmed insights?|calibration|shadow score|predictions?)\b/i,'').replace(/\?$/,'').trim().toLowerCase()
+    const score=n=>n==null?'—':n.toFixed(3)
+    const scores=summary.n+' reviews · '+summary.due.length+' due. Brier scores, lower wins. You '+score(summary.score)+' · Shadow '+score(shadow.score)+'.'
+    const messages=/confirmed insight/i.test(raw)?local.insights.map(x=>x.title):/wall report/i.test(raw)?local.reports.map(x=>x.summary):/prediction/i.test(raw)?local.predictions.map(x=>x.claim+' · '+Math.round(x.probability*100)+'% · '+(x.revealedAt?'reviewed':x.opensAt<=Date.now()?'due':'sealed')):local.threads.map(x=>[x.title,x.verdict].filter(Boolean).join(' · '))
+    const answer=/calibration|shadow score/i.test(raw)?scores:messages.filter(x=>x.toLowerCase().includes(q)).slice(0,6).join('\n\n')
+    say(answer||'Nothing matched in Vault. Try a shorter phrase.','Vault','bot','',{})
     return true
    }
    if(/^(?:search all|omni|search (?:my )?(?:garden|work|saved memories|insights|packages|dreams)|全局搜索)/i.test(raw)){

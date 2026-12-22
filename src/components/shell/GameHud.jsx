@@ -12,6 +12,7 @@ import {useOwn} from '@/components/linked/OwnList'
 import {ToolRegistry} from '@/lib/toolForge'
 import {useAuth} from '@/lib/AuthContext'
 
+/** @type {Array<[string,string[]]>} */
 const groups=[
  ['Live info',['weather','news','updates']],['Knowledge & search',['web']],
  ['AI & Oracle',['external_ai','oracle']],['Sync & tools',['community','tools','custom_api','sync']]
@@ -29,7 +30,7 @@ export function Firewall({close=()=>{},compact=false}){
   if(busy||locked||!uid)return
   setBusy(true)
   const r=await savePolicy(next)
-  say(r.master_firewall===next.master_firewall&&CHANNELS.every(x=>r.channels[x.id]===!!next.channels[x.id])?'Saved in privacy settings.':'Could not confirm. Optional access is closed locally.')
+  say(!r.saveFailed&&r.master_firewall===next.master_firewall&&CHANNELS.every(x=>r.channels[x.id]===!!next.channels[x.id])?'Saved in privacy settings.':'Could not confirm. Optional access is closed locally.')
   setBusy(false)
  }
  const count=locked?0:open.length
@@ -58,7 +59,7 @@ function SystemMap({close}){
  const {rows}=useOwn('CheckIn')
  const thread=d.threads.find(t=>t.status==='open')||d.threads[0]
  const tools=new ToolRegistry(uid).list()
- return <div className="s-map" onClick={e=>{if(e.target.closest('a'))close()}}>
+ return <div className="s-map" onClick={e=>{if(e.target instanceof Element&&e.target.closest('a'))close()}}>
  <Snapshot/><Snapshot shadow/>
  <article><h3>Today · {streak(rows.map(x=>x.date))} day streak</h3>
  <Link to={thread?'/bison?thread='+thread.id:'/bison'}>{thread?.title||'Start a thread'}</Link>

@@ -97,6 +97,7 @@ export function Verdict({title,verdict,threadId}){
  const {d}=useSpine(),{open}=usePolicy()
  const x=d.threads.find(t=>t.id===threadId)
  const [done,saved]=useState(false)
+ useEffect(()=>saved(false),[verdict,threadId])
  const save=async()=>{haptic();const ok=x?await update(v=>{Object.assign(v.threads.find(t=>t.id===threadId),{verdict,status:'closed'});v.clarity=Math.min(24,v.clarity+1)}):await rememberThread(title,'verdict',{status:'closed',verdict})
  if(ok)saved(true)}
  return <div className="s-verdict"><strong>Verdict</strong><p>{verdict}</p>

@@ -73,7 +73,7 @@ function ActiveTools(){
 export function Forge(){
  const {d}=useSpine()
  return <div className="b-lab s-page">
- <div className="b-actions"><Link to="/lab">Use a tool</Link><Link to="/privacy">Custom API permissions</Link></div>
+ <div className="b-actions"><Link to="/lab">Use a tool</Link><Link to="/privacy">Custom API permissions</Link><Link to="/vault?mode=Activity">Read-only app connector</Link></div>
  {d.reports.filter(r=>d.tools.includes(r.id)).map(r=><Predictor key={r.id} report={r}/>)}
  {d.shadow.filter(x=>x.promoted&&x.report&&d.tools.includes(x.report.id)).map(x=><Predictor key={x.id} report={{...x.report,frozen:x.frozen}}/>)}
  <BrainBasement initial="Forge"/>
