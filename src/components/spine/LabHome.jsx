@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
 import {Orbit,FlaskConical,MessagesSquare,ShieldCheck,Waves,Brain} from 'lucide-react'
-import {useSpine,update,signal} from '@/lib/wall/state'
+import {useSpine,update,signal,addEvents} from '@/lib/wall/state'
 import {digest} from '@/lib/wall/protocol'
 import {usePolicy,Issue,Rail,score} from './Widgets'
 import {Predictor} from './Hindsight'
@@ -18,20 +18,22 @@ import Wall,{Canary} from './Wall'
 function AgentRoom(){
  const {d}=useSpine(),{open}=usePolicy(),{user}=useAuth(),[params]=useSearchParams()
  const [paused,stop]=useState(false),[question,edit]=useState(''),[voices,set]=useState([]),[waiting,busy]=useState(false)
- const report=d.reports.find(x=>x.id===params.get('report'))||d.reports[0]
+ const byId=d.reports.find(x=>x.id===params.get('report'))
+ const report=byId||(!params.get('thread')&&!params.get('review')?d.reports[0]:null)
  const review=d.predictions.find(x=>x.id===params.get('review'))
  const thread=d.threads.find(x=>x.id===params.get('thread'))||d.threads[0]
- const subject=review?.claim||thread?.title||report?.summary||'What would change my mind?'
+ const subject=review?.claim||byId?.summary||thread?.title||report?.summary||'What would change my mind?'
  const external=d.agents.external&&open.some(c=>c.id==='external_ai')
  async function ask(cloud=false){
   if(paused||waiting||!d.agents.council)return
   busy(true)
   try{
    const prompt=question.trim()||subject
-   let lines=[['Shadow',review?'You scored '+score(review.score.brier)+'. I scored '+score(review.score.shadow)+'. Lower is better.':report?report.summary:'I’m still collecting outcomes. Which answer would surprise us?'],
-   ['Strategist',review?review.autopsy.lesson:/job|work|quit/i.test(prompt)?'Compare the next paycheck and the time you would gain.':'Pick one small test you can undo.'],
-   ['Critic',review?'Separate what you knew then from what you learned today.':report?.drift?'The outcome mix shifted across time. Try another window.':'What evidence would make you choose the other path?'],
+   let lines=[['Shadow',review?.score?'You scored '+score(review.score.brier)+'. I scored '+score(review.score.shadow)+'. Lower is better.':report?report.summary:'I’m still collecting outcomes. Which answer would surprise us?'],
+   ['Strategist',review?.autopsy?review.autopsy.lesson:byId?byId.verdict==='survives'?'Try a reversible change, then check it on fresh outcomes.':'Keep your current plan. The evidence is too thin to set a new rule.':/job|work|quit/i.test(prompt)?'Compare the next paycheck and the time you would gain.':'Pick one small test you can undo.'],
+   ['Critic',byId?.diverged?'Shadow disagreed on the blind forecast. Which assumption changed?':review?'Separate what you knew then from what you learned today.':report?.drift?'The outcome mix shifted across time. Try another window.':'What evidence would make you choose the other path?'],
    ['Archivist',report?'Last test · '+report.scores[0].n+' unseen outcomes. Don’t reuse that window.':'Write down the reason before you know the result.']]
+   if(!d.agents.shadow)lines=lines.slice(1)
    if(cloud){
     requireOutside()
     if(!external||!permits(readCached(),'external_ai')||user?.force_local||user?.incident_mode)throw Error('External voices locked.')
@@ -59,11 +61,13 @@ function AgentRoom(){
 }
 function ActiveTools(){
  const {uid,d}=useSpine(),[input,edit]=useState('{"minutes":20}'),[result,set]=useState('')
+ const [sample,record]=useState(null)
  const list=new ToolRegistry(uid).list().filter(x=>x.enabled)
  return <article><h2>Active tools</h2>
  {list.length>0&&<><textarea rows={2} aria-label="Tool input JSON" value={input} onChange={e=>edit(e.target.value)} maxLength={4000}/>
- {list.map(x=><button key={x.hash} onClick={async()=>{try{const r=await runForgedToolInWorker(x,JSON.parse(input));set(x.name+' · '+r)}catch(e){set(e.message)}}}>Run {x.name}</button>)}
- <p role="status">{result}</p></>}
+ {list.map(x=><button key={x.hash} onClick={async()=>{try{record(null);const r=await runForgedToolInWorker(x,JSON.parse(input));record({toolId:x.id,value:Number(r>0)});set(x.name+' · '+r)}catch(e){set(e.message)}}}>Run {x.name}</button>)}
+ <p role="status">{result}</p>
+ {sample&&<button onClick={async()=>{if(await addEvents([sample.value],'forge',{toolId:sample.toolId})){record(null);set('One event added to Wall.')}}}>Log result above zero · {sample.value?'Yes':'No'}</button>}</>}
  <Link to="/forge">Open Forge · {list.length+d.tools.length} active tools</Link></article>
 }
 export function Forge(){
@@ -71,6 +75,7 @@ export function Forge(){
  return <div className="b-lab s-page">
  <div className="b-actions"><Link to="/lab">Use a tool</Link><Link to="/privacy">Custom API permissions</Link></div>
  {d.reports.filter(r=>d.tools.includes(r.id)).map(r=><Predictor key={r.id} report={r}/>)}
+ {d.shadow.filter(x=>x.promoted&&x.report&&d.tools.includes(x.report.id)).map(x=><Predictor key={x.id} report={{...x.report,frozen:x.frozen}}/>)}
  <BrainBasement initial="Forge"/>
  <button onClick={()=>downloadArtifact('canary-cases.json',JSON.stringify(d.shadow.filter(x=>x.kind==='canary').map(({world,seed,verdict})=>({world,seed,verdict}))))}>Download canary cases</button>
  </div>

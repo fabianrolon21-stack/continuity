@@ -1,7 +1,7 @@
 import {useState,useEffect} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
 import {Archive,BookOpen,ChartNoAxesCombined,History,Layers,FlaskConical,Orbit,ShieldCheck} from 'lucide-react'
-import {useSpine,update,signal,seal,resolve,haptic,shareReview,useTwin,rememberThread} from '@/lib/wall/state'
+import {useSpine,update,signal,seal,resolve,haptic,shareReview,useTwin,rememberThread,addEvents} from '@/lib/wall/state'
 import {calibration,dates,categories,trigger} from '@/lib/wall/hindsight'
 import {downloadArtifact} from '@/lib/toolForge'
 import {digest} from '@/lib/wall/protocol'
@@ -16,9 +16,10 @@ export function SealButton({title='',seed=null}){
  const t=useTwin()
  const edit=p=>setForm(f=>({...f,...p}))
  useEffect(()=>{
+  if(!opened)return
   const hits=d.rules.filter(r=>trigger(r,t))
   if(hits.length)void update(x=>{for(const a of x.rules)if(hits.some(h=>a.id===h.id))a.hitCount++})
- },[])
+ },[opened])
  async function save(){
   if(busy)return
   set(true);haptic()
@@ -58,6 +59,7 @@ export function Battle({r}){
  <strong>{r.claim} · {r.autopsy.actualOutcome?'Yes':'No'}</strong>
  <small>Brier score · lower is better</small>
  <div className="s-battle">{[['You',r.probability,r.score.brier],['Shadow',r.shadow.p,r.score.shadow],['Even odds',.5,.25]].map(([name,p,b],i)=><div className={b===won?'win':''} style={{animationDelay:(300+110*i)+'ms'}} key={name}><b>{name}</b><span>{pct(p)}</span><strong>{score(b)}</strong></div>)}</div>
+ <small>Outcome minus your estimate · {pct(r.score.calibrationDelta)}</small>
  <small>Shadow minus you · {score(r.battle.brierDelta)}. Shadow used {r.shadow.n} prior reviews in this category.</small>
  <p>{r.autopsy.processQuality} process · {r.autopsy.lesson}</p>
  {r.userOutcome.note&&<p>{r.userOutcome.note}</p>}
@@ -136,7 +138,10 @@ export default function Vault(){
  {!d.threads.length&&<article><h2>No saved threads yet</h2><p>Finish a thought in Bison and save its verdict here.</p><Link to="/bison">Talk to Bison</Link></article>}
  {d.threads.slice(0,60).map(x=><article key={x.id}>
  <small>{x.type} · {x.status} · {stamp(x.at)}</small><h3>{x.title}</h3>
- {x.verdict&&<p>{x.verdict}</p>}<div className="b-actions"><Link to={'/bison?thread='+x.id}>Continue</Link><Link to={'/lab?mode=Council&thread='+x.id}>Ask Council</Link><SealButton title={x.title} seed={x}/></div>
+ {x.verdict&&<><p>{x.verdict}</p>
+ {d.observations.some(v=>v.x?.threadId===x.id)?<Link to="/lab?mode=Wall">Review in Wall</Link>:<details><summary>Was this verdict useful?</summary>
+ <div className="b-actions">{[1,0].map(y=><button key={y} onClick={()=>addEvents([y],'thread',{threadId:x.id})}>Record {y?'Yes':'No'} in Wall</button>)}</div></details>}</>}
+ <div className="b-actions"><Link to={'/bison?thread='+x.id}>Continue</Link><Link to={'/lab?mode=Council&thread='+x.id}>Ask Council</Link><SealButton title={x.title} seed={x}/></div>
  </article>)}</>}
  {tab==='Calibration'&&<>
  <Curve/><Link to="/bison?decide=1">Seal a prediction</Link>
@@ -157,7 +162,9 @@ export default function Vault(){
  {d.shadow.map(x=><article key={x.id}><h3>{x.kind.replaceAll('_',' ')} · {x.verdict||'Sealed'}</h3>
  {x.report&&<><p>{x.report.summary}</p><small>Separate confirmation window · mean gap from your forecast {pct(x.divergence)}</small>
  {x.report.verdict==='survives'&&x.promoted===undefined?<div className="b-actions"><button onClick={()=>shareReview(x.id,true)}>Approve insight</button><button onClick={()=>shareReview(x.id,false)}>Keep private</button></div>:<small>{x.promoted?'Promoted':'In the Shadow chamber'}</small>}</>}
- {x.kind==='canary'&&<p>{x.kind} · {x.summary}</p>}</article>)}</>}
+ {x.kind==='canary'&&<p>{x.world} · {x.summary}</p>}
+ {x.kind==='predict_user'&&x.actual!=null&&<p>Shadow {pct(x.probability)} · outcome {x.actual?'Yes':'No'} · Brier {score(x.brier)}</p>}
+ {x.promoted&&x.report&&(d.tools.includes(x.report.id)?<Link to="/forge">Use Shadow predictor</Link>:<button onClick={()=>update(v=>{if(!v.tools.includes(x.report.id))v.tools.unshift(x.report.id)})}>Save Shadow predictor in Forge</button>)}</article>)}</>}
  {tab==='Files'&&<BrainBasement initial="Vault"/>}
  {tab==='Activity'&&<BrainBasement initial="Activity"/>}
  {tab==='Commons'&&<><p>{d.exchanges.filter(x=>x.consent==='commons_anon').length} shared summaries. Commons sharing is off by default.</p><Link to="/commons">Browse public resources</Link></>}

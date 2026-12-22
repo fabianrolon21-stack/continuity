@@ -3,7 +3,7 @@ import {Link,useSearchParams} from 'react-router-dom'
 import {LockKeyhole,ChevronRight} from 'lucide-react'
 import {run,addEvents,useSpine,update,sourceRows,haptic,useTwin} from '@/lib/wall/state'
 import {SCALES,nulls,catalogue,personal,avg} from '@/lib/wall/model'
-import {Issue,score,pct,stamp} from './Widgets'
+import {Issue,score,pct,stamp,usePolicy} from './Widgets'
 const steps=['Collect','Baseline','Scales','Models','Freeze','Predict & reveal','Score','Scale','Wall','Study']
 const names={block_shuffle:'Shuffle blocks',iid_shuffle:'Shuffle single events',phase_randomize:'Randomize phases',circular_shift:'Circular shift',parametric_marginal:'Sample the marginal rate'}
 function Profile({s}){
@@ -60,14 +60,17 @@ export function Canary(){
 }
 export default function Wall(){
  const {d,running}=useSpine(),s=d.current,i=s?.step||0
- const [params]=useSearchParams(),t=useTwin()
+ const [params]=useSearchParams(),t=useTwin(),{open}=usePolicy()
+ const [scrub,seek]=useState(100),[closeWindow,confirmClose]=useState(false)
  const [source,select]=useState(params.get('source')==='personal'?'personal':'manual'),[text,edit]=useState('')
  const [kind,setKind]=useState(s?.opts.kind||'block_shuffle'),[scales,selectScales]=useState(s?.opts.scales||SCALES)
  const [budget,cap]=useState(s?.opts.budget||16),[guess,call]=useState('')
  const events=sourceRows(source),cut=Math.floor(events.length*.75)
  const min=Math.max(132,Math.ceil(((d.used[source]?.n||0)-1)*4/3))
  const combos=Math.min(budget,catalogue.filter(m=>scales.includes(m.scale)&&(s?.source==='personal'||!personal.includes(m.id))).length)
- const go=(action,p={})=>{haptic();void run(action,p)}
+ const go=(action,p={})=>{haptic();confirmClose(false);if(action==='finish'||action==='retire'){call('');seek(100)}void run(action,p)}
+ const timeline=Math.max(0,Math.ceil(cut*scrub/100))
+ const channels=open.filter(c=>['web','weather','news','external_ai','oracle'].includes(c.id))
  const next=<button className="b-primary" disabled={!!running} onClick={()=>go('next')}>Next · {steps[i+1]}<ChevronRight size={16}/></button>
  return <section className="s-stack">
  <div className="s-zones"><span data-on={i<4}>Sandbox · Discovery<small>Exploratory only</small></span><span data-on={i>=4}>Wall · Confirmation<small>One unseen window</small></span></div>
@@ -76,17 +79,20 @@ export default function Wall(){
  {s&&i<3&&<Profile s={s}/>}
  {i===0&&<>
  <p>Test whether past observations help predict a later Yes or No. This study stays on your device.</p>
- <label>Observation source<select value={source} onChange={e=>select(e.target.value)}><option value="manual">Manual binary timeline</option><option value="personal">Personal · decision reviews</option><option value="twin">Twin · energy at least 40</option></select></label>
- {source==='manual'?<>
+ <label>Observation source<select value={source} onChange={e=>select(e.target.value)}><option value="manual">Manual binary timeline</option><option value="personal">Personal · decision reviews</option><option value="twin">Twin · energy at least 40</option>
+ <option value="thread">Threads · useful verdict</option><option value="forge">Forge · positive tool result</option>
+ {channels.map(c=><option key={c.id} value={'channel:'+c.id}>{c.label} · imported outcomes</option>)}</select></label>
+ {source==='manual'||source.startsWith('channel:')?<><small>{source==='manual'?'For a single question, record one event at a time or import a timeline.':'Import outcomes from the selected source yourself. No queries will be sent.'}</small>
  <label>Events in time order<textarea aria-label="Binary events" value={text} onChange={e=>edit(e.target.value)} placeholder="1 0 1 0 …   Yes is 1. No is 0." maxLength={3200}/></label>
  <small>Each batch uses import time and input order. Don’t paste a sequence you’ve already tested.</small>
- <button disabled={!text.trim()||/[^10\s,]/.test(text)} onClick={async()=>{if(await addEvents(Array.from(text.replace(/[\s,]/g,'')).map(Number)))edit('')}}>Append events</button>
- </>:source==='personal'?<><p>Only reviewed decisions count. Energy, stress, category, time of day and recent sleep come from the moment you sealed your prediction.</p>
+ <button disabled={!text.trim()||/[^10\s,]/.test(text)} onClick={async()=>{if(await addEvents(Array.from(text.replace(/[\s,]/g,'')).map(Number),source))edit('')}}>Append events</button>
+ </>:source==='thread'?<Link to="/vault">Rate a thread in Vault</Link>:source==='forge'?<Link to="/lab">Record a tool result in Lab</Link>:source==='personal'?<><p>Only reviewed decisions count. Energy, stress, category, time of day and recent sleep come from the moment you sealed your prediction.</p>
  <Link to="/vault?mode=Calibration">View decision history</Link></>:<button disabled={t.simulated} onClick={()=>addEvents([Number(t.energy>=40)],'twin',{energy:t.energy,stress:t.stress})}>Record current Twin · {t.energy}% energy</button>}
  <h3>{events.length} events · {Math.min(cut,events.length)} for discovery</h3>
  <small>First 75% for discovery, then one event skipped. At least 32 unseen outcomes required. Maximum 1,024 per source.</small>
  {events.length<min&&<p className="s-warn">Inconclusive · {min-events.length} more observations needed.</p>}
- <div className="s-timeline">{events.slice(0,cut).slice(-10).map((x,j)=><span key={x.id} title={stamp(x.t)} style={{animationDelay:j*60+'ms'}}>#{x.order+1} · {x.y}</span>)}</div>
+ {cut>0&&<label>Discovery timeline · through event {timeline}<input type="range" value={scrub} min={1} max={100} onChange={e=>seek(+e.target.value)}/></label>}
+ <div className="s-timeline">{events.slice(0,timeline).slice(-10).map((x,j)=><span key={x.id} title={stamp(x.t)} style={{animationDelay:j*60+'ms'}}>#{x.order+1} · {x.y}<small>{new Date(x.t).toLocaleTimeString()}</small></span>)}</div>
  <button className="b-primary" disabled={events.length<min||!!running} onClick={()=>go('collect',{source})}>Seal holdout</button>
  <Link to="/lab?mode=Canary">Try a synthetic example</Link></>}
  {i===1&&<>
@@ -114,7 +120,8 @@ export default function Wall(){
  <p>{s.meta.length} predictions sealed · first target {pct(s.packet.values[0].point[0])} Yes</p>
  <small>All three resource sweeps are sealed too. The next tap scores them together.</small>
  <label>Your first-target probability, optional<input type="number" min="0" max="100" value={guess} placeholder="0–100%" onChange={e=>call(e.target.value)}/></label>
- <button disabled={!!running||+guess<0||+guess>100} className="b-primary" onClick={()=>go('reveal',{guess:guess===''?null:Number(guess)/100})}>Reveal once</button></>}
+ {s.scoring&&!running&&<p className="s-warn">The reveal was claimed. If the other tab did not finish, retire this window to start fresh.</p>}
+ <button disabled={s.scoring||!!running||+guess<0||+guess>100} className="b-primary" onClick={()=>go('reveal',{guess:guess===''?null:Number(guess)/100})}>Reveal once</button></>}
  {i===6&&<><Report r={s.report}/>{next}</>}
  {i===7&&<>
  <p>Gain in bits per observation. Lime shows measured values and intervals. Orange shows a fitted curve when there are three distinct budgets.</p>
@@ -125,6 +132,9 @@ export default function Wall(){
  {i===9&&<>
  <Report r={s.report}/><p>What’s missing? Name one factor the model never saw. Revisit the question with a fresh window.</p>
  <button className="b-primary" disabled={!!running} onClick={()=>go('finish')}>Save to Vault & start fresh</button></>}
+ {s&&!s.report&&!running&&<details><summary>Stop this study</summary>
+ <small>Retiring keeps your observations and permanently closes this holdout. A new study needs fresh observations.</small>
+ {closeWindow?<div className="b-actions"><button onClick={()=>go('retire')}>Confirm retirement</button><button onClick={()=>confirmClose(false)}>Keep study</button></div>:<button onClick={()=>confirmClose(true)}>Retire window</button>}</details>}
  {running&&<p className="s-status" role="status">Working · {running}…</p>}
  <Issue/>
  </article>

@@ -20,7 +20,7 @@ import GraphWorker from './graph.worker.ts?worker&inline'
 export const eligibleCount=Object.keys(ENTITY_REGISTRY).filter(key=>readable(key)).length
 export const entityCount=Object.keys(ENTITY_REGISTRY).length
 let db:Promise<IDBDatabase>|undefined
-export async function disk(uid:string,store:string,data?:any):Promise<any>{
+export async function disk(uid:string,store:string,data?:any,expectedRevision?:number):Promise<any>{
  if(!uid)throw Error('Sign in to keep a device copy.')
  if(inBubble()&&data!==undefined&&store!=='Simulation')throw Error('Drafts only')
  db??=new Promise((resolve,reject)=>{
@@ -33,9 +33,19 @@ export async function disk(uid:string,store:string,data?:any):Promise<any>{
  return new Promise((resolve,reject)=>{
   const key=JSON.stringify([uid,store]),write=data!==undefined
   const tx=database.transaction('local',write?'readwrite':'readonly'),bucket=tx.objectStore('local')
-  const job=write?bucket.put(data,key):bucket.get(key)
-  tx.oncomplete=()=>resolve(write?data:job.result)
-  tx.onabort=()=>reject(tx.error)
+  // Compare within the same IDB transaction, including in browsers without Web Locks.
+  if(write&&expectedRevision!==undefined){
+   const prior=bucket.get(key)
+   prior.onsuccess=()=>{
+    if(inBubble()||(prior.result?.revision??0)!==expectedRevision){tx.abort();return}
+    bucket.put(data,key)
+   }
+   tx.oncomplete=()=>resolve(data)
+  }else{
+   const job=write?bucket.put(data,key):bucket.get(key)
+   tx.oncomplete=()=>resolve(write?data:job.result)
+  }
+  tx.onabort=()=>reject(tx.error||Error('Another tab changed this study. Refresh before continuing.'))
  })
 }
 export const readLocal=async(uid:string,key:string)=>await disk(uid,key).catch(()=>null)||[]

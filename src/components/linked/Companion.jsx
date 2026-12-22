@@ -53,7 +53,7 @@ export default function Companion({children}){
     seedPolicy(user?.privacy_policy);
     bindFace(user);bindMirror(user?.id || '');
     const disconnect=connectFabric(user);
-    const closeSpine=bindSpine(user?.id);
+    const closeSpine=bindSpine(user?.id,!user?.automation_disabled&&!user?.incident_mode&&user?.autonomy_enabled!==false);
     const stopTick=deviceTwin.startTick(user?.id,()=>{const s=life.snapshot().stats;return [100-s.hunger,100-s.thirst,s.energy,s.affection,65]});
     const stop=attachWatch(user?.id);
     setReady(true);

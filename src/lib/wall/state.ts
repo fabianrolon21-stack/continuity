@@ -1,5 +1,7 @@
 import {useEffect,useState,useSyncExternalStore} from 'react'
 import {disk,facts} from '../fabric'
+import {readCached,CHANNELS} from '../bison/privacy/firewallPolicy'
+import {computeBroker} from '../freeResourceBroker'
 import {inBubble,requireOutside} from '../containment'
 import {deviceTwin,eventBus} from '../deviceTwin'
 import {chronological,SCALES,avg} from './model'
@@ -33,7 +35,7 @@ export function useTwin(){
 }
 export function signal(message=''){issue=message;notify()}
 export function haptic(){try{if(!inBubble()&&navigator.userActivation?.isActive)navigator.vibrate?.(15)}catch{}}
-export function bindSpine(owner:string){
+export function bindSpine(owner:string,allowAuto=false){
  uid=owner||'';data=blank();running='';ready=!uid;issue=''
  const v=++epoch
  if(uid)void disk(uid,storage).then(row=>{
@@ -45,7 +47,18 @@ export function bindSpine(owner:string){
   const next=await disk(uid,storage).catch(()=>null)
   if(v===epoch&&next?.revision>data.revision){data=next;notify()}
  }
- const recover=()=>{if(ready&&uid&&!inBubble())void update(x=>{x.sleptAt=Date.now();x.energyCost=Math.max(0,x.energyCost-4);x.stress=Math.max(0,x.stress-2)})}
+ const recover=async()=>{
+  if(v!==epoch||!ready||!uid||inBubble())return
+  const due=Date.now()-Number(data.lastCanary||0)>6*3600000
+  const saved=await update(x=>{x.sleptAt=Date.now();x.energyCost=Math.max(0,x.energyCost-4);x.stress=Math.max(0,x.stress-2)})
+  if(!saved||v!==epoch||running||!due||!allowAuto||!data.autoCanary||!data.agents.shadow||document.hidden)return
+  try{
+   const battery=await (navigator as any).getBattery?.()
+   if(!battery?.charging||v!==epoch||inBubble())return
+   const gate=await computeBroker.acquire('local-device','index')
+   if(gate.allowed&&v===epoch&&data.autoCanary&&data.agents.shadow&&!document.hidden)await run('canary',{kind:'periodic'})
+  }catch{/* Unsupported devices keep the manual control. */}
+ }
  const off=eventBus.on('mirror:change',()=>void refresh())
  window.addEventListener('focus',refresh);window.addEventListener('bison:wake',recover)
  return ()=>{epoch++;uid='';off();window.removeEventListener('focus',refresh);window.removeEventListener('bison:wake',recover)}
@@ -60,8 +73,9 @@ export function update(mutator:(x:any)=>void){
   const next={...blank(),...(previous||data)}
   mutator(next)
   next.revision++
-  await disk(owner,storage,next)
+  await disk(owner,storage,next,next.revision-1)
   if(version!==epoch)return
+  if(next.clarity!==data.clarity||next.bond!==data.bond)window.dispatchEvent(new Event('spine:reward'))
   data=next;issue='';notify();eventBus.emit('mirror:change','updated')
  }
  const job=()=>navigator.locks?navigator.locks.request('spine:'+owner,doWork):doWork()
@@ -102,6 +116,8 @@ export async function resolve(id:string,yes:number,process:string,note:string){
   if(i<0)throw Error('That call was already scored.')
   d.predictions[i]=result
   d.battles.unshift(result.battle)
+  const shadow=d.shadow.find(t=>t.decisionId===result.decisionId)
+  if(shadow)Object.assign(shadow,{verdict:result.battle.outcome==='tie'?'agree':result.battle.outcome+'_wins',brier:result.score.shadow,actual:yes,probability:result.shadow.p})
   const thread=d.threads.find(t=>t.id===result.decisionId)
   if(thread)thread.status='reviewed'
   d.clarity=Math.min(24,d.clarity+(result.score.brier<=.09?3:1))
@@ -124,12 +140,18 @@ export function sourceRows(source:string,d=data){
  if(source==='personal')return personalRows(d.predictions)
  return d.observations.filter(r=>r.source===source).sort((a,b)=>a.t-b.t)
 }
+export function channelOpen(source:string){
+ const channel=source.split(':')[1],p=readCached()
+ return !source.startsWith('channel:')||CHANNELS.some(x=>x.id===channel)&&!p.lockdown&&!p.master_firewall&&p.channels[channel]===true
+}
 export function addEvents(values:number[],source='manual',meta:any={}){
  return update(d=>{
+  if(meta.threadId&&d.observations.some(x=>x.x?.threadId===meta.threadId))throw Error('Already rated.')
+  if(!channelOpen(source))throw Error('That source is closed in Privacy.')
   if(values.length+sourceRows(source,d).length>1024||!values.length||values.some(y=>y!==0&&y!==1))throw Error('Use 1 to 1,024 ordered zeroes or ones per source.')
   const start=sourceRows(source,d).length
   const time=Math.max(Date.now()-values.length+1,(sourceRows(source,d).at(-1)?.t||0)+1)
-  values.forEach((y,i)=>d.observations.push({id:crypto.randomUUID(),source,channel:'local',order:start+i,t:time+i,y,x:{...meta,imported:values.length>1}}))
+  values.forEach((y,i)=>d.observations.push({id:crypto.randomUUID(),source,channel:source.split(':')[1]||'local',order:start+i,t:time+i,y,x:{...meta,imported:values.length>1}}))
  })
 }
 const opts=()=>({seed:crypto.getRandomValues(new Uint32Array(1))[0],kind:'block_shuffle',budget:16,scales:SCALES})
@@ -147,6 +169,14 @@ export async function run(action:string,input:any={}){
   })
  }
  try{
+  if(action==='retire'&&s&&!s.report){
+   await commit(d=>{
+    d.used[s.source]={n:s.ds.observationIds.length,at:s.ds.lastTime,revealed:Date.now()}
+    d.current=null
+   })
+   return
+  }
+  if(action==='canary'&&!data.agents.shadow)throw Error('Enable Shadow studies in Privacy.')
   const stages={ghost:1,search:2,freeze:4,predict:4,reveal:5,finish:9}
   if(Object.hasOwn(stages,action)&&s?.step!==stages[action]||action==='freeze'&&s.frozen||action==='predict'&&!s.frozen)throw Error('That step has already closed.')
   const battery=await (navigator as any).getBattery?.().catch(()=>null)
@@ -154,16 +184,21 @@ export async function run(action:string,input:any={}){
   if(action==='collect'){
    if(s)throw Error('Finish your current study.')
    const {source}=input,rows=sourceRows(source),last=data.used[source]||{}
+   if(!channelOpen(source))throw Error('Open the source in Privacy first.')
    const {train,targets,ds}=chronological(rows,last.n||0)
    if(last.at&&targets.some(t=>t.t<=last.at||t.availableAt&&t.availableAt<=last.revealed))throw Error('The confirmation window needs fresh outcomes.')
    const commitment=await digest(targets)
    if(version!==epoch)return
    await disk(owner,'sealed:'+ds.id,targets)
-   await commit(d=>{d.current={ds,train,meta:blind(targets),commitment,source,step:1,opts:{...opts(),source}}})
+   const meta=blind(targets).map(row=>source==='personal'?row:{id:row.id,t:row.t,order:row.order})
+   await commit(d=>{
+    if((d.used[source]?.n||0)!==(last.n||0))throw Error('A new window is required.')
+    d.current={ds,train,meta,commitment,source,step:1,opts:{...opts(),source}}
+   })
   }else if(action==='canary'){
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]
    const result=await work('canary',{kind:input.kind,seed})
-   await commit(d=>{d.shadow.unshift({id:crypto.randomUUID(),...result,world:result.kind,kind:'canary',createdAt:Date.now()});d.energyCost=Math.min(24,d.energyCost+1)})
+   await commit(d=>{d.lastCanary=Date.now();d.shadow.unshift({id:crypto.randomUUID(),...result,world:result.kind,kind:'canary',createdAt:Date.now()});d.energyCost=Math.min(24,d.energyCost+1)})
   }else if(action==='ghost'){
    const o={...s.opts,kind:input.kind}
    const ghost=await work('ghost',{y:s.train.map(r=>r.y),...o})
@@ -182,6 +217,12 @@ export async function run(action:string,input:any={}){
    if(s.step!==5||s.ds.holdoutTouched||data.used[s.source]?.at>=s.meta[0].t)throw Error('Already scored.')
    const targets=await disk(owner,'sealed:'+s.ds.id)
    if(await digest(targets)!==s.commitment)throw Error('The sealed outcomes changed.')
+   // Claim the window before the worker sees its outcomes, even in competing tabs.
+   if(!await commit(d=>{
+    if(d.current.ds.holdoutTouched!==0||d.used[s.source]?.at>=s.meta[0].t)throw Error('Already scored.')
+    d.current.ds.holdoutTouched=1
+    d.current.scoring=true
+   }))return
    const report=await work('reveal',{targets,ds:s.ds,frozen:s.frozen,packet:s.packet})
    const guess=input.guess
    if(Number.isFinite(guess)&&guess>=0&&guess<=1)report.call={guess,actual:targets[0].y,p:s.packet.values[0].point[0]}
@@ -203,7 +244,7 @@ export async function run(action:string,input:any={}){
     }
     const entry={...report,ds,frozen:s.frozen,packet:s.packet,candidates:s.models,shadowId:shadow?.report.id}
     d.reports.unshift(entry)
-    Object.assign(d.current,{ds,report,step:6})
+    Object.assign(d.current,{ds,report,scoring:false,step:6})
     d.energyCost=Math.min(24,d.energyCost+Math.ceil(report.hypotheses||s.models.length/6))
     d.stress=Math.min(20,d.stress+2)
    })
@@ -228,6 +269,13 @@ export function shareReview(id:string,choice:boolean){
   const x=d.shadow.find(a=>a.id===id)
   if(!x||x.promoted!==undefined||x.report?.verdict!=='survives')throw Error('This result cannot be promoted.')
   x.promoted=choice
-  if(choice)d.insights.unshift({id:crypto.randomUUID(),at:Date.now(),reportId:x.report.id,title:'Shadow · '+x.report.summary})
+  if(choice){
+   d.insights.unshift({id:crypto.randomUUID(),at:Date.now(),reportId:x.report.id,title:'Shadow · '+x.report.summary})
+   d.clarity=Math.min(24,d.clarity+1)
+   for(const id of x.report.survivingModelIds){
+    const rule=ruleFrom(x.frozen.artifacts.find(m=>m.id===id),x.report)
+    if(rule)d.rules.unshift(rule)
+   }
+  }
  })
 }

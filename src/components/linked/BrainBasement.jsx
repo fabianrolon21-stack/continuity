@@ -1,3 +1,4 @@
+import {useSpine,update as updateSpine} from '@/lib/wall/state'
 import {Rail,Snapshot} from '@/components/spine/Widgets'
 import {BatteryCharging,Wrench,Archive,Smartphone,Globe,History} from 'lucide-react'
 import {useEffect,useState} from 'react'
@@ -49,6 +50,7 @@ export function Suggestion(){
  </section>
 }
 export function SleepSettings(){
+ const {d}=useSpine()
  const {user}=useAuth(),key='sleep.'+user?.id
  const [enabled,set]=useState(()=>{try{return localStorage.getItem(key)==='on'}catch{return false}})
  const {run,status}=useJob()
@@ -59,6 +61,8 @@ export function SleepSettings(){
  <div className="b-actions"><Link to="/bison?sleep=1">Deep Sleep now</Link><Link to="/twin">Twin & devices</Link>
  <button onClick={()=>run(()=>refreshLocal(true))}>Refresh offline copy</button>
  <button onClick={()=>run(async()=>{await forgetMirror();return 'Downloaded index cleared. App records unchanged.'})}>Forget offline index</button></div>
+ <label className="b-row"><input type="checkbox" disabled={!user?.id||!!user?.automation_disabled||!d.agents.shadow} checked={!!d.autoCanary&&d.agents.shadow} onChange={e=>{const v=e.target.checked;void updateSpine(x=>{x.autoCanary=v})}}/>After Deep Sleep, test a repeating signal when charging</label>
+ <small>Visible tab only. Requires a charging indicator. Runs at most once in six hours.</small>
  <button onClick={()=>run(installShell)}>Keep the app shell offline</button><small>Refresh saves recent eligible account fields in this browser. Use a private device.</small>{status}
  </article></section>
 }

@@ -80,6 +80,14 @@ const spine=[['Bison','/bison'],['For You','/for-you'],['Lab','/lab'],['Forge','
 export default function GameHud({drawer}){
  const [sheet,show]=useState(''),{pathname,search}=useLocation(),t=useTwin(),{d,running}=useSpine(),{open,p}=usePolicy()
  const start=useRef(0),go=useNavigate(),rail=useRef(null)
+ const pulse=useRef(null)
+ useEffect(()=>{
+  const reward=()=>{
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.querySelector('.continuity[data-motion=still]'))pulse.current?.animate?.([{scale:1},{scale:1.1,filter:'brightness(1.3)'},{scale:1}],{duration:490,easing:'ease-out'})
+  }
+  window.addEventListener('spine:reward',reward)
+  return()=>window.removeEventListener('spine:reward',reward)
+ },[])
  const close=()=>show('')
  useEffect(()=>{
   close()
@@ -95,7 +103,7 @@ export default function GameHud({drawer}){
  <header className="clarity-head s-top">
  <div className="s-head">
  <Link to="/bison" className="s-logo" aria-label="Bison"><Mascot size={35}/><b>Bison</b></Link>
- <Link className={'s-twin '+(running?'s-running':'')} to="/twin"><i className="s-dot"/>Twin {t.battery}%</Link>
+ <Link ref={pulse} className={'s-twin '+(running?'s-running':'')} to="/twin"><i className="s-dot"/>Twin {t.battery}%</Link>
  <Link className="s-wall" aria-label={'Wall · '+status} to="/lab?mode=Wall"><FlaskConical size={15}/>{status}</Link>
  <button aria-label="Music and sound" onClick={()=>show('Music & sound')}><Music2/></button>
  <Link aria-label="Settings" to="/settings"><Settings2/></Link>
