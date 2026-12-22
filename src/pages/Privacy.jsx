@@ -21,7 +21,7 @@ export default function Privacy() {
 
   return (
     <div>
-      <PageHeader title="Data Sovereignty" subtitle="Your information, under your control" accent={ACCENT} />
+      <PageHeader title="Privacy settings" subtitle="Your information, under your control" accent={ACCENT} />
       <div className="px-6 lg:px-10 pb-8 space-y-4">
         <LocalFirstBadge />
 
@@ -48,8 +48,8 @@ export default function Privacy() {
           <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
             <li>Bison never initiates sharing on your behalf.</li>
             <li>External communication requires your explicit authorization.</li>
-            <li>Every outbound request is logged here, sent or refused.</li>
-            <li>Consent is revocable, and revocation takes effect immediately.</li>
+            <li>The request tabs show activity recorded by Bison’s connection controls.</li>
+            <li>Closing a channel blocks new uses. Requests already sent may finish.</li>
             <li>Local processing is preferred whenever it is possible.</li>
           </ul>
           <h3 className="font-heading font-semibold text-sm mt-4 mb-2">What Bison cannot guarantee</h3>

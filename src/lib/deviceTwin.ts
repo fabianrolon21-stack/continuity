@@ -27,8 +27,9 @@ class EventBus{
 }
 export const eventBus=new EventBus()
 const bound=(n:number)=>Math.max(0,Math.min(100,n))
+export const twinDefaults={battery:81,stress:13}
 export class DeviceTwin{
- state:TwinState={virtualNow:Date.now(),clockScale:1,battery:82,network:'online',stress:12,mode:'REAL',needs:[60,60,60,60,60]}
+ state:TwinState={virtualNow:Date.now(),clockScale:1,...twinDefaults,network:'online',mode:'REAL',needs:[60,60,60,60,60]}
  snapshots:{id:string,label:string,at:number,state:TwinState}[]=[]
  timer?:number
  key=''

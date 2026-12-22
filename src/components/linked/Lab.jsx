@@ -99,7 +99,7 @@ function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urg
  <p>Decision Board · time weight {result.weights?.time} · resources {result.weights?.resources} · emotional impact {result.weights?.emotional_impact}</p>
  <small>{result.sourceEntityIds.join(' • ')||'No matched records. Neutral values apply.'}</small>
  <label>Urgency · {urgency}/10<input type="range" min="0" max="10" value={urgency} onChange={e=>setUrgency(+e.target.value)}/></label><button onClick={replay}>Rerun with these settings</button></details>
- <button onClick={()=>setCouncil(!council)} aria-pressed={council}>Council Mode · {council?'On':'Off'}</button>
+ <button disabled={!snapshot().agents.council} onClick={()=>setCouncil(!council)} aria-pressed={council&&snapshot().agents.council}>Council Mode · {!snapshot().agents.council?'Locked':council?'On':'Off'}</button>
  {cs&&<article><h3>Five local perspectives</h3>{['consensus','forecast','dissent','archive','microStep'].map(k=><p key={k}>{cs[k]}</p>)}</article>}
  <article className="b-safe"><h3>Reality vs Sandbox</h3><p>Only the preview changed. Money, messages, files, code and web tools stay locked.</p><p>{result.recommendedSafeMicroStep}</p><small>{status}</small></article>
  <button disabled={!user?.id} onClick={()=>leave('verdict')}>Exit & save verdict to Vault</button>
@@ -250,7 +250,7 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
  <div className="b-actions">
  <button className="b-primary" onClick={()=>start('Simulate today')}>Simulate today</button><button onClick={()=>{close();setInput('What if I ')}}>What if I…?</button>
  <button onClick={()=>{close();setInput('Should I ')}}>Test a decision</button><button onClick={()=>{close();setInput('Imagine ')}}>Run hypothetical</button>
- <button onClick={()=>setCouncil(!council)} aria-pressed={council}>Council Mode · {council?'On':'Off'}</button>
+ <button disabled={!snapshot().agents.council} onClick={()=>setCouncil(!council)} aria-pressed={council&&snapshot().agents.council}>Council Mode · {!snapshot().agents.council?'Locked':council?'On':'Off'}</button>
  <button onClick={()=>{close();open('packages')}}>43 packages</button>
  <button onClick={()=>{close();showKit(true)}}>Open Toolkit</button><Link to="/lab">Brain Basement</Link>
  <button onClick={sleep}>Deep Sleep now</button><button onClick={async()=>{try{setHistory(await ownedRows(user?.id,'BisonMessage'));show('Chat history')}catch{setStatus('No chat history available.')}}}>Chat history</button>
@@ -260,7 +260,7 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
  {status&&<p role="status">{status}</p>}
  {result&&<details><summary>Last bubble · optional online Council</summary><p>Send just the topic to Base44 for five short viewpoints. Uses external AI credits.</p>
  <button onClick={async()=>{
-  if(!permits(readCached(),'external_ai')||user?.force_local||user?.incident_mode){setStatus('External AI locked. Review Privacy.');return}
+  if(!snapshot().agents.external||!snapshot().agents.council||!permits(readCached(),'external_ai')||user?.force_local||user?.incident_mode){setStatus('Open External AI and External agents in Privacy first.');return}
   try{const {data}=await base44.functions.invoke('bisonCouncil',{question:result.topic,approved:true});if(!inBubble())setCloud(data)}catch{setStatus('Online council unavailable.')}
  }}>Approve once</button>{cloud?.voices?.map(v=><p key={v.role}>{v.role} · {v.text}</p>)}{cloud?.mode==='rules'&&<p>{cloud.consensus}</p>}</details>}
  <details><summary>Search tips</summary><p>Try “search my reflections”, “search the mirror”, or “search all” followed by a phrase. For a toy world try “simulate my town”. For a policy comparison try “simulate public health policy”.</p></details>

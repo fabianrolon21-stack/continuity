@@ -61,7 +61,7 @@ function SystemMap({close}){
  return <div className="s-map" onClick={e=>{if(e.target.closest('a'))close()}}>
  <Snapshot/><Snapshot shadow/>
  <article><h3>Today · {streak(rows.map(x=>x.date))} day streak</h3>
- <Link to="/vault">{thread?.title||'Start a thread'}</Link>
+ <Link to={thread?'/bison?thread='+thread.id:'/bison'}>{thread?.title||'Start a thread'}</Link>
  <p>{cal.due.length} due · {d.rules.filter(r=>r.active).length} active reminders</p>
  <Link to="/vault?mode=Calibration">Review predictions</Link><Link to="/checkin">Check in</Link></article>
  <article><h3>Lab · {running||d.reports[0]?.verdict||'Ready'}</h3>
@@ -97,7 +97,6 @@ export default function GameHud({drawer}){
  <Link to="/bison" className="s-logo" aria-label="Bison"><Mascot size={35}/><b>Bison</b></Link>
  <Link className={'s-twin '+(running?'s-running':'')} to="/twin"><i className="s-dot"/>Twin {t.battery}%</Link>
  <Link className="s-wall" aria-label={'Wall · '+status} to="/lab?mode=Wall"><FlaskConical size={15}/>{status}</Link>
- <button onClick={()=>show('Privacy')} aria-label="Channel settings" className="s-count"><LockKeyhole size={14}/>{open.length}</button>
  <button aria-label="Music and sound" onClick={()=>show('Music & sound')}><Music2/></button>
  <Link aria-label="Settings" to="/settings"><Settings2/></Link>
  <button aria-label="More controls" onClick={()=>show('Controls')}><Ellipsis/></button>

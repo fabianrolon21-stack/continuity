@@ -3,7 +3,7 @@ import {BatteryCharging,Wrench,Archive,Smartphone,Globe,History} from 'lucide-re
 import {useEffect,useState} from 'react'
 import {useAuth} from '@/lib/AuthContext'
 import {Link,useNavigate,useSearchParams} from 'react-router-dom'
-import {deviceTwin as twin,eventBus} from '@/lib/deviceTwin'
+import {deviceTwin as twin,eventBus,twinDefaults} from '@/lib/deviceTwin'
 import {ToolRegistry,example,pack,downloadArtifact,importFileAsText,runForgedToolInWorker,chooseFile} from '@/lib/toolForge'
 import {ingest,exportZip} from '@/lib/artifactVault'
 import {focusArtifact,lastSearchMs,activity,outbox,readLocal,forgetMirror,facts,note,bisonDeepSleep,omniSearch,refreshLocal} from '@/lib/fabric'
@@ -78,7 +78,7 @@ function Twin(){
  <label>Clock speed · {s.clockScale}×<input type="range" min="0" max="2" step="1" value={[1,10,60].indexOf(s.clockScale)} onChange={e=>twin.patch({clockScale:+e.target.value===2?60:+e.target.value===1?10:1,mode:'SIMULATED'})}/></label>
  <select aria-label="Twin network" value={s.network} onChange={e=>twin.patch({network:e.target.value==="slow"?"slow":e.target.value==="offline"?"offline":"online",mode:'SIMULATED'})}>{['online','slow','offline'].map(x=><option key={x}>{x}</option>)}</select>
  <div className="b-actions"><button className="b-primary" onClick={()=>{twin.snapshot();mark('Snapshot saved')}}>Snapshot</button><button onClick={()=>twin.advance(3600)}>Run 1-hour fast sim</button>
- <button onClick={()=>{twin.patch({mode:'REAL',clockScale:1,virtualNow:Date.now(),battery:82,stress:12});mark('Following device time')}}>Use real time</button>
+ <button onClick={()=>{twin.patch({mode:'REAL',clockScale:1,virtualNow:Date.now(),...twinDefaults});mark('Following device time')}}>Use real time</button>
  <Link to="/bison">Inspect in Studio</Link></div>
  {stamp&&<p role="status">{stamp}</p>}
  {twin.snapshots.slice(0,6).map(sn=><button key={sn.id} onClick={()=>{twin.rollback(sn.id);mark('Restored preview')}}>Rollback · {sn.label} · {new Date(sn.at).toLocaleTimeString()}</button>)}
