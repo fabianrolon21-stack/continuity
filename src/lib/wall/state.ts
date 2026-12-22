@@ -161,7 +161,7 @@ export async function run(action:string,input:any={}){
   }else if(action==='canary'){
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]
    const result=await work('canary',{kind:input.kind,seed})
-   await commit(d=>{d.shadow.unshift({id:crypto.randomUUID(),kind:'canary',createdAt:Date.now(),...result});d.energyCost=Math.min(24,d.energyCost+1)})
+   await commit(d=>{d.shadow.unshift({id:crypto.randomUUID(),...result,world:result.kind,kind:'canary',createdAt:Date.now()});d.energyCost=Math.min(24,d.energyCost+1)})
   }else if(action==='ghost'){
    const o={...s.opts,kind:input.kind}
    const ghost=await work('ghost',{y:s.train.map(r=>r.y),...o})

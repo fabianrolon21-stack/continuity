@@ -1,17 +1,10 @@
-// ═══════════════════════════════════════════════
-// TAB COALESCER (Package 37, System 1)
-// The navigation is exactly three tabs. This is a frozen invariant, not a
-// preference: a fourth tab cannot be registered from a page, only by amending
-// this file. Sanctuary and Grow were both dashboard-shaped; You was a settings
-// surface misclassified as a tab, so it becomes the gear.
-// ═══════════════════════════════════════════════
-
 export const TAB_INVARIANT_VIOLATION = 'TAB_INVARIANT_VIOLATION';
 
 export const TABS = Object.freeze([
-  Object.freeze({ id: 'bison', label: 'Bison', route: '/bison' }),
-  Object.freeze({ id: 'for_you', label: 'For You', route: '/for-you' }),
-  Object.freeze({ id: 'reflect', label: 'Reflect', route: '/reflect' }),
+  Object.freeze({ id:'for_you',label:'For You',route:'/for-you' }),
+  Object.freeze({ id:'bison',label:'Bison',route:'/bison' }),
+  Object.freeze({ id:'lab',label:'Lab',route:'/lab' }),
+  Object.freeze({ id:'vault',label:'Vault',route:'/vault' }),
 ]);
 
 // Legacy surfaces keep working; they simply stop owning a tab.
@@ -32,7 +25,8 @@ export const LEGACY_REDIRECTS = Object.freeze({
 const TAB_ROUTES = Object.freeze({
   bison: ['/bison', '/work', '/mirror', '/simulation'],
   for_you: ['/for-you', '/', '/garden', '/continuity', '/decisions', '/voice', '/games', '/store'],
-  reflect: ['/reflect', '/checkin', '/journal', '/archives', '/insights'],
+  lab: ["/lab","/forge","/twin","/commons"],
+  vault: ["/vault",'/reflect', '/checkin', '/journal', '/archives', '/insights'],
 });
 
 function normalize(pathname) {
@@ -57,7 +51,7 @@ export function migrateLegacyRoute(pathname) {
   return LEGACY_REDIRECTS[path] || null;
 }
 
-// Throws if anything tries to register a tab set that is not exactly the three.
+// Throws if anything tries to register a tab set that is not the shell.
 export function assertTabInvariant(tabs = TABS) {
   const ids = TABS.map(t => t.id);
   const list = Array.isArray(tabs) ? tabs : [];
@@ -67,9 +61,9 @@ export function assertTabInvariant(tabs = TABS) {
   return true;
 }
 
-// Asserted at load: a future package that wants a fourth tab must edit this file.
-if (TABS.length !== 3) {
-  throw new Error(`${TAB_INVARIANT_VIOLATION}: expected 3 tabs, found ${TABS.length}`);
+// Asserted at load: a future package that wants another tab must edit this file.
+if (TABS.length !== 4) {
+  throw new Error(`${TAB_INVARIANT_VIOLATION}: expected 4 tabs, found ${TABS.length}`);
 }
 
 export function getTab(tabId) {

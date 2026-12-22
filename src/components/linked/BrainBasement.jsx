@@ -1,3 +1,5 @@
+import {Rail,Snapshot} from '@/components/spine/Widgets'
+import {BatteryCharging,Wrench,Archive,Smartphone,Globe,History} from 'lucide-react'
 import {useEffect,useState} from 'react'
 import {useAuth} from '@/lib/AuthContext'
 import {Link,useNavigate,useSearchParams} from 'react-router-dom'
@@ -43,7 +45,7 @@ export function Suggestion(){
  return <section className="b-lab">
  {item&&<article><small>Pinned for you</small><b>{item.title}</b><div className="b-actions"><button onClick={()=>navigate(item.to==='/lab?forge=1'?item.to:item.artifact&&focusArtifact(item.artifact)?'/bison?focus=1':'/bison?lab=1')}>Open</button><button onClick={()=>{localStorage.removeItem('bison.pin.'+user.id);pin(null)}}>Unpin</button></div></article>}
  {!item&&report&&<Link to="/bison?lab=1">☀ Morning Report · {report.proposals[0]}</Link>}
- <div className="b-actions"><Link to="/bison?simulate=1">🫧 Sandbox</Link><Link to="/bison?council=1">Council</Link><Link to="/lab?forge=1">Tool Forge</Link><Link to="/lab">Device Twin</Link></div>
+
  </section>
 }
 export function SleepSettings(){
@@ -54,7 +56,7 @@ export function SleepSettings(){
  <h3>Deep Sleep</h3>
  <label className="b-row"><input type="checkbox" disabled={!user?.id||!!user?.automation_disabled} checked={enabled} onChange={e=>{localStorage.setItem(key,e.target.checked?'on':'off');set(e.target.checked)}}/>Group memories when idle, including offline</label>
  <small>Runs after two quiet minutes while the app is visible, at most once every six hours. Keeps a device report.</small>
- <div className="b-actions"><Link to="/bison?sleep=1">Deep Sleep now</Link><Link to="/lab">Brain Basement</Link>
+ <div className="b-actions"><Link to="/bison?sleep=1">Deep Sleep now</Link><Link to="/twin">Twin & devices</Link>
  <button onClick={()=>run(()=>refreshLocal(true))}>Refresh offline copy</button>
  <button onClick={()=>run(async()=>{await forgetMirror();return 'Downloaded index cleared. App records unchanged.'})}>Forget offline index</button></div>
  <button onClick={()=>run(installShell)}>Keep the app shell offline</button><small>Refresh saves recent eligible account fields in this browser. Use a private device.</small>{status}
@@ -68,11 +70,10 @@ function Twin(){
   return stop
  },[])
  const sim=s.mode==='SIMULATED'
- return <article><h2>Device Twin</h2>
- <small>Device · {hardware?.online?'online':'offline'} · {hardware?.battery==null?'battery unavailable':hardware.battery+'% battery'} · {hardware?.cores??'—'} cores · {hardware?.memoryGB??'—'} GB · {hardware?.connection} · {hardware?.freeMB??'—'} MB free</small>
+ return <><Snapshot/><article><h2>Device Twin</h2>
+ <small>Physical device · {hardware?.online?'connected':'no network'} · {hardware?.battery==null?'battery unavailable':hardware.battery+'% battery'} · {hardware?.cores??'—'} cores · {hardware?.memoryGB??'—'} GB · {hardware?.connection} · {hardware?.freeMB??'—'} MB free</small>
  <h3>{sim?'Virtual clock':'Current clock'} · {new Date(s.virtualNow).toLocaleTimeString()}</h3>
- <p>Preview · {s.battery.toFixed(1)}% battery · stress {Math.round(s.stress)}% · {s.network}</p>
- <div className="b-metrics">{['Food','Water','Energy','Bond','Clarity'].map((n,i)=><label key={n}>{n} {Math.round(s.needs[i])}%<progress max="100" value={s.needs[i]}/></label>)}</div>
+ <p>Twin · {Math.round(s.battery)}% battery · {sim?'Simulated network · '+s.network:'Local'}</p>
  <small>Simulated needs preview in Studio. Real records stay unchanged.</small>
  <label>Clock speed · {s.clockScale}×<input type="range" min="0" max="2" step="1" value={[1,10,60].indexOf(s.clockScale)} onChange={e=>twin.patch({clockScale:+e.target.value===2?60:+e.target.value===1?10:1,mode:'SIMULATED'})}/></label>
  <select aria-label="Twin network" value={s.network} onChange={e=>twin.patch({network:e.target.value==="slow"?"slow":e.target.value==="offline"?"offline":"online",mode:'SIMULATED'})}>{['online','slow','offline'].map(x=><option key={x}>{x}</option>)}</select>
@@ -81,7 +82,7 @@ function Twin(){
  <Link to="/bison">Inspect in Studio</Link></div>
  {stamp&&<p role="status">{stamp}</p>}
  {twin.snapshots.slice(0,6).map(sn=><button key={sn.id} onClick={()=>{twin.rollback(sn.id);mark('Restored preview')}}>Rollback · {sn.label} · {new Date(sn.at).toLocaleTimeString()}</button>)}
- </article>
+ </article></>
 }
 function Forge({id,selected}){
  const [reg]=useState(()=>new ToolRegistry(id)),[list,setList]=useState(()=>reg.list())
@@ -199,14 +200,15 @@ function Events({id}){
  <details><summary>Event log</summary>{activity.map((a,i)=><small key={i}>{new Date(a.at).toLocaleTimeString()} · {a.label}</small>)}{deadLetters.map((a,i)=><small key={i}>{a.code} · {a.steps} steps · {a.tools} calls</small>)}</details>
  </article>
 }
-export default function BrainBasement({embedded=false}){
+export default function BrainBasement({embedded=false,initial="Twin"}){
  const {user}=useAuth(),[params]=useSearchParams(),online=useConnected()
- const [tab,set]=useState(params.has('forge')?'Forge':'Twin')
+ const [tab,set]=useState(params.has('forge')?'Forge':initial)
  const id=user?.id
  const content=<div className="b-lab" style={{padding:embedded?'0':'18px 12px 108px'}}>
- <div className="b-row"><h2>Brain Basement</h2><small>{online?'Online':'Local continuity'}</small></div>
- <div className="b-metrics">{['Twin','Forge','Vault','Devices','Commons','Activity'].map(t=><button key={t} aria-pressed={t===tab} onClick={()=>{set(t);note('Opened '+t)}}>{t}</button>)}</div>
+ <div className="s-row"><h2>{tab}</h2><small>{online?'Local core':'Local core · offline'}</small></div>
+ <Rail tabs={[[ "Twin",BatteryCharging],["Forge",Wrench],["Vault",Archive],["Devices",Smartphone],["Commons",Globe],["Activity",History]]} active={tab} change={t=>{set(t);note('Opened '+t)}} label="Device and tools"/>
+ <section className="s-stack" key={tab}>
  {tab==='Twin'?<Twin/>:tab==='Forge'?<Forge id={id} selected={Number(params.get('forge'))}/>:tab==='Vault'?<Vault id={id}/>:tab==='Devices'?<Devices/>:tab==='Commons'?<Commons id={id}/>:<Events id={id}/>}
- <Link to="/bison?lab=1">Back to Bison</Link></div>
+ </section><Link to="/bison?lab=1">Back to Bison</Link></div>
  return embedded?<details><summary className="sim-link">Brain Basement · Device & tool controls</summary>{content}</details>:content
 }

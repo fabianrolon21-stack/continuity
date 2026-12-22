@@ -1,3 +1,5 @@
+import {useTwin,rememberThread,snapshot} from '@/lib/wall/state'
+import {Meters} from '@/components/spine/Widgets'
 import {useState,useEffect,useRef} from 'react'
 import {createPortal} from 'react-dom'
 import {useNavigate,Link,useLocation} from 'react-router-dom'
@@ -55,7 +57,8 @@ function Delta({name,value}){
  <i><i style={{width:f+'%',background:abs?'#ff995d':value<0?'#ffa8ba':'#94f17a'}}/></i></div>
 }
 function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urgency,setUrgency,pick,picked}){
- const b=result.branches[choice],cs=council?PackageRuntime.run(39,{result}):null
+ const t=useTwin()
+ const b=result.branches[choice],cs=council&&snapshot().agents.council?PackageRuntime.run(39,{result}):null
  const [narrative,setNarrative]=useState('')
  useEffect(()=>{
   let dead=false,session
@@ -82,6 +85,9 @@ function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urg
  <small className="b-pill">{b.bisonReaction}</small><h2>{b.id} · {b.label}</h2>
  <p>{narrative||b.horizon.day1}</p>
  <div className="b-metrics">{Object.entries(b.deltas).map(([k,v])=><Delta key={k} name={k} value={v}/>)}</div>
+ <details><summary>Future Twin · projected needs</summary>
+ <Meters values={[t.food-b.deltas.cost,t.water-b.deltas.cost,t.energy+b.deltas.energy*4,t.bond+b.deltas.trust*3,t.clarity-b.deltas.stress*3]}/>
+ <small>Illustration from the selected branch. Current needs stay unchanged.</small></details>
  <small>Modeled changes · risk and cost on a 0–5 scale · simulated phase {b.phase}</small>
  {narrative&&<p><b>Day 1</b> {b.horizon.day1}</p>}<p><b>Week 1</b> {b.horizon.week1}</p><p><b>Month 1</b> {b.horizon.month1}</p>
  </article>
@@ -95,6 +101,7 @@ function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urg
  <button onClick={()=>setCouncil(!council)} aria-pressed={council}>Council Mode · {council?'On':'Off'}</button>
  {cs&&<article><h3>Five local perspectives</h3>{['consensus','forecast','dissent','archive','microStep'].map(k=><p key={k}>{cs[k]}</p>)}</article>}
  <article className="b-safe"><h3>Reality vs Sandbox</h3><p>Only the preview changed. Money, messages, files, code and web tools stay locked.</p><p>{result.recommendedSafeMicroStep}</p><small>{status}</small></article>
+ <button disabled={!snapshot().onboarded&&!result.id} onClick={()=>leave('verdict')}>Exit & save verdict to Vault</button>
  <button className="b-primary" onClick={()=>leave('JournalEntry')}>Promote to Real Plan</button>
  <div className="b-actions">{Object.entries(mapping).filter(([k])=>k!=='DreamReport').map(([k,v])=><button key={k} onClick={()=>leave(k)}>{v[0]}</button>)}
  <button onClick={()=>leave('feed')}>Exit & feed Bison</button><button onClick={()=>leave('play')}>Exit & play</button></div>
@@ -132,6 +139,10 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
   close()
   countUse('simulation')
   record('Bubble closed · '+(branch?.id||''),[18,21,32,38,...council?[39]:[]])
+  if(entity==='verdict'){
+   if(user?.id)void rememberThread(result.scenario,'simulation',{simulationId:result.id,status:'closed',verdict:result.summary+' '+result.recommendedSafeMicroStep}).then(ok=>{if(ok)go('/vault')})
+   return
+  }
   if(entity==='feed'||entity==='play'){move(entity==='feed'?'apple':'ball');return}
   if(entity&&mapping[entity]){setDraft(prepare(entity,{...result,selected:picked},branch));show('Review save');return}
   say('稳住 · Back in the valley. Nothing was sent.','Bison','bot','',{})
@@ -209,8 +220,9 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
   const q=new URLSearchParams(loc.search),focus=q.has('focus')?takeFocus():null
   if(!loc.search)return
   visited.current=loc.key
-  const sample=starters[Number(q.get('try'))-1]
-  if(q.has('council'))setCouncil(true)
+  const prior=facts().saved.find(x=>x.id===q.get('replay'))
+  const sample=prior?(prior.intent==='risk'?'Simulate a risky impulse':prior.scenario):starters[Number(q.get('try'))-1]
+  if(q.has('council')||snapshot().tone==='Council')setCouncil(true)
   if(sample||focus||q.has('simulate')){
    const label=focus?.fields?.title||focus?.fields?.situation||focus?.fields?.plant_type||focus?.entity
    void route(sample||focus?.scenario||(focus?'What if I take one small step on '+label+'?':'Simulate today'),true,focus)

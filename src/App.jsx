@@ -1,3 +1,6 @@
+import LabHome,{Forge} from '@/components/spine/LabHome'
+import Vault from '@/components/spine/Hindsight'
+import '@/components/spine/spine.css'
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -80,7 +83,11 @@ const AuthenticatedApp = () => {
         <Route path="/insights" element={<Insights />} />
         <Route path="/community" element={<Community />} />
         <Route path="/settings" element={<Settings />} />
-        <Route path="/lab" element={<BrainBasement />} />
+        <Route path="/lab" element={<LabHome />} />
+        <Route path="/twin" element={<BrainBasement key="twin"/>} />
+        <Route path="/forge" element={<Forge/>} />
+        <Route path="/vault" element={<Vault/>} />
+        <Route path="/commons" element={<BrainBasement initial="Commons" key="commons"/>} />
         <Route path="/developer" element={<DeveloperControlPlane />} />
         <Route path="/trust" element={<TrustDashboard />} />
         <Route path="/voice" element={<VoiceStudio />} />

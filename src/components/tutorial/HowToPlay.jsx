@@ -18,7 +18,7 @@ export default function HowToPlay(){
  const [page,set]=useState(-1),[ask,prompt]=useState(false)
  const name=loc.pathname.slice(1)
  useEffect(()=>{
-  try{prompt(!localStorage.getItem(key)&&!loc.search)}catch{}
+  prompt(false)
   const replay=()=>{prompt(false);set(({bison:4,reflect:3,journal:3,checkin:2,'for-you':1})[name]??0)}
   window.addEventListener('bison:how-to-play',replay)
   return ()=>window.removeEventListener('bison:how-to-play',replay)

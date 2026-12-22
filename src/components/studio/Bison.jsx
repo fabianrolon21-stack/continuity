@@ -1,9 +1,12 @@
+import {Glider} from '@/components/spine/Widgets'
+import {SealButton,Verdict} from '@/components/spine/Hindsight'
+import {useSpine,useTwin,rememberThread} from '@/lib/wall/state'
 import {inBubble} from '@/lib/containment'
 import {useLab} from '@/components/linked/Lab'
 import VoiceInputButton from '@/components/device/VoiceInputButton'
 import {eventBus,deviceTwin} from '@/lib/deviceTwin'
 import {useConnected} from '@/components/linked/OwnList'
-import {Link} from 'react-router-dom';
+import {Link,useLocation} from 'react-router-dom';
 import {useAuth} from '@/lib/AuthContext';
 import {parseCommand,answerCommand} from '@/lib/bison/link/commands';
 import {interact} from '@/lib/bison/face/faceEngine';
@@ -12,7 +15,7 @@ import {permits} from '@/lib/bison/link/research';
 import {loadPolicy} from '@/lib/bison/privacy/firewallPolicy';
 import Results from '@/components/linked/Results';
 import { useRef, useState, useEffect } from "react";
-import { Volume2, VolumeX, Settings2, Network, Pause, Play, MessageCircle, Scale, Zap, History, Moon, Send, Plus, Trash2, Globe2, ShieldCheck, Timer, Home, Square, Radio, Pin, Dices } from "lucide-react";
+import { Play, MessageCircle, Scale, Zap, History, Moon, Send, Plus, Trash2, Globe2, ShieldCheck, Timer, Square, Pin, Dices } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { translate, clamp, clean, fmt, pad, time, storage, VITALS, ITEMS, startStats, apply, need, mode, decay, fresh, calculate, randomPool, validPlan, simulate, brief, preflight, ledger, verify, seal, unseal, download, calendar, sound, lookup, modelReply } from "@/components/studio/core";
 import Sanctuary, { Fur } from "@/components/studio/Sanctuary";
@@ -83,6 +86,29 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  const lastQuery=useRef(null);
  const [z,setZ]=useState(false),t=translate(z);
  const [miniCare,toggleCare]=useState(false);
+ const {d:spine,ready:readySpine,uid}=useSpine(),lens=useTwin(),location=useLocation(),lastFocus=useRef('');
+ const [sourceId,focusId]=useState('')
+ const currentThread=spine.threads.find(th=>th.id===sourceId)
+ useEffect(()=>{
+  if(!readySpine||lastFocus.current===location.key)return
+  lastFocus.current=location.key
+  const q=new URLSearchParams(location.search)
+  const row=q.has('resume')?spine.threads[0]:spine.threads.find(x=>x.id===q.get('thread'))
+  if(row){focusId(row.id);setInput(row.title);navigate("chat")}
+  if(q.has('decide'))navigate("decide")
+ },[location.key,readySpine])
+ useEffect(()=>{
+  function control(e){
+   if(inBubble())return
+   const key=e.detail
+   if(key==='pause')freeze()
+   else if(key==='mute'){if(muted)sound(audio);setMuted(!muted)}
+   else if(key==='lab')lab.open()
+   else open(key)
+  }
+  window.addEventListener('bison:control',control)
+  return ()=>window.removeEventListener('bison:control',control)
+ })
  const [w,setWorld,world]=useLive(()=>fresh(false)),[tab,setTab]=useState("chat"),[dlg,setDlg]=useState(null);
  const [input,setInput]=useState(""),[result,setResult]=useState(null),[seed,setSeed]=useState(null);
  const [log,setLog]=useState([]),[receipts,setReceipts]=useState([]),[notes,setNotes]=useState("");
@@ -317,6 +343,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   if(job.current)return;
   navigate("chat");setInput("");
   if(await lab.route(raw)||inBubble()||pauseRef.current)return;
+  if(uid&&!parseCommand(raw,lastQuery.current)&&!currentThread&&raw.endsWith('?'))void rememberThread(raw,'question');
   const cmd=parseCommand(raw,lastQuery.current);
   if(cmd?.web&&(user?.force_local||user?.incident_mode)){say('Local mode · web access is paused.');return}
   lastQuery.current=cmd?.tables?cmd:null;
@@ -419,35 +446,27 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  return <div ref={root} className={"bsn"+(miniCare?" mini-care":"")+(nowMode!=="FULL"?" eco":"")} lang={z?"zh-CN":"en"}>
  <style>{CSS}</style>{lab.node}
  <div className="shell">
- <header className="space mast">
- <div className="row brand">{home&&<Link to={home} className="icon" aria-label={t("Return home","返回首页")} title={t("Return home","返回首页")}><Home/></Link>}
  {!paused&&<button className="btn mini-switch" aria-pressed={miniCare} onClick={()=>toggleCare(v=>!v)}>{miniCare?t('Chat','聊天'):t('Valley','山谷')}</button>}
- <button className="btn lab-open"  onClick={lab.open} disabled={!!busy}>🫧 {t('Lab','模拟')}</button>{twin.mode==='SIMULATED'&&<Link className="mini" to="/lab">Twin {Math.round(twin.battery)}%</Link>}</div>
- <div className="row controls">
- <button className="pack" onClick={()=>open("packages")}><Network/>43 <span>{t("packages","个模块")}</span></button>
- <button className="icon" aria-label={muted?t("Sound on","开启声音"):t("Sound off","静音")} onClick={()=>{if(muted)sound(audio);setMuted(!muted)}}>{muted?<VolumeX/>:<Volume2/>}</button>
- <button className="icon" title={t("Pause studio","暂停工作室")} aria-label={t("Pause studio","暂停工作室")} onClick={freeze}><Pause/></button>
- <button className="icon" aria-label={templates.settings} onClick={()=>open("settings")}><Settings2/></button>
- </div></header>
  {paused?<div className="paused panel stack"><Moon size={40}/><h2>{t("Studio paused","工作室已暂停")}</h2>
  <p>{t("Timers and auto-care are off. No more replies will appear. Previously sent requests may still finish.","计时和自动照料已关闭。已发送的请求可能仍会完成，但不会继续显示回复。")}</p>
  <button className="primary" onClick={()=>{setPaused(false);if(life)update({stats:syncLife(w.stats,life.snapshot().stats)})}}><Play/>{t("Resume","继续")}</button>
  {home&&<Link to={home}>{t("Leave studio","离开工作室")}</Link>}</div>:
  <main>
- <Sanctuary key={week} z={z} w={twin.mode==='SIMULATED'?{...w,stats:twin.needs}:w} active={active} sky={sky} auto={auto}
+ <Sanctuary key={week} z={z} w={{...w,stats:twin.mode==='SIMULATED'?[lens.food,lens.water,lens.energy,lens.bond,lens.clarity]:[w.stats[0],w.stats[1],Math.max(0,w.stats[2]-spine.energyCost),Math.min(100,w.stats[3]+spine.bond),lens.clarity]}} active={active} sky={sky} auto={auto}
  setAuto={val=>{setAuto(val);lastCare.current=Date.now();record(val?t("Auto-care enabled","开启自动照料"):t("Auto-care off","关闭自动照料"),[4,5,9]);toast(val?t("Bison can now feed, drink, play and rest on its own.","野牛可以自己进食、喝水、玩耍和休息。"):t("Auto-care off","自动照料已关闭"))}}
  move={move} shared={!!life} compact={tab!=="chat"} changeSky={()=>setSky(sky==="clear"?"rain":sky==="rain"?"snow":"clear")}/>
  <section className="workspace panel">
  <nav>{[["chat",MessageCircle,t("Chat","聊天")],["decide",Scale,t("Decide","决策")],["actions",Zap,t("Actions","操作")],["log",History,t("Activity","记录")]].map(([key,I,label])=>
- <button key={key} aria-pressed={tab===key} onClick={()=>navigate(key)}><I/>{label}{key==="actions"&&!!timers.length&&<b>{timers.length}</b>}</button>)}</nav>
- <div ref={feed} className={"feed "+(tab==="chat"?"thread":"")}>
+ <button key={key} aria-pressed={tab===key} onClick={()=>navigate(key)}>{tab===key&&<Glider id="studio-tabs"/>}<I/><span>{label}</span>{key==="actions"&&!!timers.length&&<b>{timers.length}</b>}</button>)}</nav>
+ <div key={tab} ref={feed} className={"feed "+(tab==="chat"?"thread":"")}>
  {tab==="chat"&&<>
  <div className="conversation" role="log" aria-live="polite">
- {initial&&<div className="welcome">
+ {currentThread&&<div className="bubble"><strong>{spine.tone} · {currentThread.title}</strong><p>{spine.tone==='Mirror'?'What would you like to be different?':spine.tone==='Council'?'Let’s compare both sides.':'What is the smallest step you could finish today?'}</p><button className="btn" onClick={()=>{focusId('');setInput('')}}>New thread</button></div>}
+ {initial&&!currentThread&&<div className="welcome">
  <div className="botline"><span className="avatar"><Fur face/></span>
  <div><div className="who">Bison <span>AI</span></div>
- <div className="bubble"><strong>{t("Hey, I’m Bison!","你好，我是野牛！")}</strong>
- <p>{t("What’s on your mind? Try a “what if”, search your reflections, or toss me an apple. 稳住.","你在想什么？我们可以一起做决定、设置提醒，或者玩一会儿。")}</p></div></div></div>
+ <div className="bubble"><strong>{t("Hey, I’m Bison.","你好，我是野牛！")}</strong>
+ <p>{t("What’s on your mind? Try a “what if”, search reflections, or drop a task.","你在想什么？我们可以一起做决定、设置提醒，或者玩一会儿。")}</p></div></div></div>
  <div className="ideas">
  {suggestions.map(([I,label,sub,go],i)=><button key={i} onClick={go}><i><I/></i><div><b>{label}</b><small>{sub}</small></div></button>)}
  </div></div>}
@@ -456,9 +475,10 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <div><div className="who">Bison <span>{m.via}</span><time>{time(m.at)}</time>
  {!m.privateResult&&<button className="icon" title={t("Pin this reply","固定回复")} aria-label={t("Pin this reply","固定回复")} onClick={()=>pin(m.text)}><Pin size={14}/></button>}</div>
  <div className="bubble">{m.text}{m.privateResult&&<Results data={m.privateResult} send={send}/>}{m.link&&<a href={m.link} target="_blank" rel="noreferrer">{t("Source","来源")}</a>}</div></div></div>)}
- {busy&&<div className="row mini"><Radio/>{busy.name==="ai"?t("Waiting for a reply…","正在等待回答…"):t("Working…","处理中…")}</div>}
+ {!busy&&w.messages.at(-1)?.sender==="bot"&&!w.messages.at(-1)?.privateResult&&uid&&<Verdict title={currentThread?.title||w.messages.slice().reverse().find(m=>m.sender==='me')?.text||'Chat'} threadId={currentThread?.id} verdict={w.messages.at(-1).text.slice(0,200)}/>}
+ {busy&&<div className="row mini"><span className="s-typing"><i/><i/><i/></span>{busy.name==="ai"?t("Waiting for a reply…","正在等待回答…"):t("Working…","处理中…")}</div>}
  </div></>}
- {tab==="decide"&&<><button className="btn" onClick={()=>lab.route(w.plan.q||"Test a decision",true)}>🫧 Try four branches</button><Choices z={z} plan={w.plan} setPlan={plan=>{update({plan});setResult(null)}} res={result} run={()=>compare()} open={open}/></>}
+ {tab==="decide"&&<><SealButton title={w.plan.q||currentThread?.title}/><button className="btn" onClick={()=>lab.route(w.plan.q||"Test a decision",true)}>🫧 Try four branches</button><Choices z={z} plan={w.plan} setPlan={plan=>{update({plan});setResult(null)}} res={result} run={()=>compare()} open={open}/></>}
  {tab==="actions"&&<div className="stack">
  <div><h2>{t("Actions","操作")}</h2><p>{t("Review each action before it runs. AI replies can’t start actions.","执行前请检查每项操作。AI 回复无法触发操作。")}</p></div>
  {!!timers.length&&<Rollup rows={timers} z={z} cancel={cancel}/>}
@@ -474,7 +494,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  </div>}
  </div>
  {tab==="chat"&&<footer>
- <div className="quick" aria-label="Quick actions">{lab.tray}
+ <div className="quick" aria-label="Quick actions">{lab.tray}<Link to="/lab?mode=Wall">Wall</Link><Link to="/vault">Vault</Link>
  <button onClick={()=>send('search the mirror')}>{t('Mirror','镜子')}</button>
  <button onClick={()=>send('search my reflections')}>{t('Reflections','反思')}</button>
  <Link to="/work">{t('Follow a topic','关注话题')}</Link>
