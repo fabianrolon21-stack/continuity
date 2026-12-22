@@ -155,7 +155,7 @@ export default function Vault(){
  {tab==='Shadow'&&<>
  <Snapshot shadow/><Curve shadow/>
  {d.shadow.map(x=><article key={x.id}><h3>{x.kind.replaceAll('_',' ')} · {x.verdict||'Sealed'}</h3>
- {x.report&&<><p>{x.report.summary}</p><small>Separate confirmation window · mean distance from reference {pct(x.divergence)}</small>
+ {x.report&&<><p>{x.report.summary}</p><small>Separate confirmation window · mean gap from your forecast {pct(x.divergence)}</small>
  {x.report.verdict==='survives'&&x.promoted===undefined?<div className="b-actions"><button onClick={()=>shareReview(x.id,true)}>Approve insight</button><button onClick={()=>shareReview(x.id,false)}>Keep private</button></div>:<small>{x.promoted?'Promoted':'In the Shadow chamber'}</small>}</>}
  {x.kind==='canary'&&<p>{x.kind} · {x.summary}</p>}</article>)}</>}
  {tab==='Files'&&<BrainBasement initial="Vault"/>}

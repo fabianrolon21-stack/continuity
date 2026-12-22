@@ -8,7 +8,7 @@ import {calibration,sealPrediction,resolvePrediction,personalRows,ruleFrom} from
 import WallWorker from './study.worker.ts?worker&inline'
 
 const blank=():any=>({revision:0,threads:[],predictions:[],observations:[],current:null,used:{},reports:[],insights:[],shadow:[],battles:[],agents:{council:true,shadow:true,external:false,commons:false},exchanges:[],rules:[],tools:[],tone:'Mirror',energyCost:0,clarity:0,stress:0,bond:0})
-let uid='',epoch=0,data=blank(),running='',issue='',ready=false,revision=0,queue=Promise.resolve()
+let uid='',epoch=0,data=blank(),running='',issue='',ready=false,revision=0,queue:Promise<any>=Promise.resolve()
 const listeners=new Set<()=>void>()
 const notify=()=>{revision++;listeners.forEach(fn=>fn())}
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return ()=>{listeners.delete(fn)}}
@@ -65,7 +65,7 @@ export function update(mutator:(x:any)=>void){
   data=next;issue='';notify();eventBus.emit('mirror:change','updated')
  }
  const job=()=>navigator.locks?navigator.locks.request('spine:'+owner,doWork):doWork()
- const result=queue.then(job)
+ const result=queue.then(async()=>{await job();return true})
  queue=result.catch(()=>{})
  return result.catch(e=>{signal(e.message||'Could not save changes.');return false}).then(v=>v!==false)
 }
@@ -142,11 +142,13 @@ export async function run(action:string,input:any={}){
  const commit=async(fn:(d:any)=>void)=>{
   if(version!==epoch||inBubble())return false
   return update(d=>{
-   if(d.current?.ds.id!==s?.ds.id||d.current?.step!==s?.step)throw Error('This study has advanced in another tab.')
+   if(d.current?.ds.id!==s?.ds.id||d.current?.step!==s?.step||d.current?.frozen?.hash!==s?.frozen?.hash)throw Error('This study has advanced in another tab.')
    fn(d)
   })
  }
  try{
+  const stages={ghost:1,search:2,freeze:4,predict:4,reveal:5,finish:9}
+  if(Object.hasOwn(stages,action)&&s?.step!==stages[action]||action==='freeze'&&s.frozen||action==='predict'&&!s.frozen)throw Error('That step has already closed.')
   const battery=await (navigator as any).getBattery?.().catch(()=>null)
   if(document.hidden||battery&&!battery.charging&&battery.level<.12)throw Error('Wait for a visible tab and enough battery.')
   if(action==='collect'){
@@ -185,7 +187,11 @@ export async function run(action:string,input:any={}){
    if(Number.isFinite(guess)&&guess>=0&&guess<=1)report.call={guess,actual:targets[0].y,p:s.packet.values[0].point[0]}
    let shadow
    if(s.train.length>=132&&data.agents.shadow){
-    try{shadow=await work('shadow',{rows:s.train,last:data.used['shadow-'+s.source]?.n||0,opts:s.opts})}catch{shadow=null}
+    try{shadow=await work('shadow',{rows:s.train,last:data.used['shadow-'+s.source]?.n||0,opts:s.opts,comparisonMeta:s.meta})
+     shadow.divergence=avg(shadow.forecast.map((v,i)=>Math.abs(v-s.packet.values[0].point[i])))
+     report.divergence=shadow.divergence
+     report.diverged=shadow.divergence>.2
+    }catch{shadow=null}
    }
    await commit(d=>{
     if(d.used[s.source]?.at>=s.meta[0].t)throw Error('Already scored.')

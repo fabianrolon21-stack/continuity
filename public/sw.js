@@ -23,7 +23,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url)
  if(req.method!=='GET'||u.origin!==self.location.origin||u.searchParams.has('access_token')||req.headers.has('Authorization'))return
- if(req.mode==='navigate'&&/^\/(bison|bison-studio|lab|for-you|reflect|settings)?\/?$/.test(u.pathname)){
+ if(req.mode==='navigate'&&/^\/(bison|bison-studio|lab|for-you|reflect|settings|vault|forge|twin|commons)?\/?$/.test(u.pathname)){
   event.respondWith(fetch(req).catch(async()=>await caches.match('/__bison_shell',{cacheName:CACHE})||Response.error()))
  }else if(!u.search&&(staticPath(u.pathname)||['/manifest.json','/bison.svg'].includes(u.pathname))){
   event.respondWith(caches.match(req,{cacheName:CACHE}).then(r=>r||fetch(req)))

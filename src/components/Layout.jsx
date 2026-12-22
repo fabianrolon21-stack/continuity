@@ -6,6 +6,7 @@ import { recordInvocation, toolIdForRoute, KNOWN_TOOLS } from '@/lib/bison/sanct
 import { syncToolUsage } from '@/lib/telemetry/toolUsage';
 import AppErrorBoundary from '@/components/AppErrorBoundary';
 import GameHud from '@/components/shell/GameHud';
+import MobileNav from '@/components/nav/MobileNav';
 import HubDrawer from '@/components/nav/HubDrawer';
 import Welcome from '@/components/spine/Welcome';
 import HowToPlay from '@/components/tutorial/HowToPlay';

@@ -109,7 +109,7 @@ export function candidatesFor(rows:EventRow[],opts:any,models:any[]){
   id:axis+'-'+level,level,axis,family:m.id,label:m.label,dataN:n,computeUnits:units*2*3,
   complexityBits:m.complexityBits,artifact:train(m.id,rows.slice(-n),m.tune)
  })
- let grid=Array.from([.25,.5,1],(z,i)=>variant('data',i,lead,Math.max(20,Math.floor(rows.length*z))))
+ let grid:any[]=Array.from([.25,.5,1],(z,i)=>variant('data',i,lead,Math.max(20,Math.floor(rows.length*z))))
  for(const [i,v] of [.25,.5,1].entries()){
   const n=Math.max(1,Math.ceil(models.length*v))
   const top=rank.slice(0,n).sort((a,b)=>b.score-a.score)[0]
@@ -129,6 +129,7 @@ export async function digest(a:any){
  return Array.from(new Uint8Array(buffer)).map(b=>b.toString(16).padStart(2,'0')).join('')
 }
 export async function freeze(ds:any,rows:EventRow[],opts:any,models:any[]){
+ if(ds.holdoutTouched!==0||!ds.locked)throw Error('Only an untouched holdout can be frozen.')
  const data={...candidatesFor(rows,opts,models),datasetId:ds.id,targets:ds.holdoutIds,frozenAt:new Date().toISOString(),status:'frozen'}
  return {...data,hash:await digest(data)}
 }
@@ -163,6 +164,8 @@ export async function reveal(input:any){
  const {hash,...model}=frozen
  const {hash:ph,...payload}=packet
  if(await digest(model)!==hash||await digest(payload)!==ph||packet.modelHash!==hash||JSON.stringify(frozen.targets)!==JSON.stringify(targets.map(t=>t.id)))throw Error('Seal mismatch.')
+ if(ds.holdoutTouched!==0)throw Error('Already revealed.')
+ ds.holdoutTouched=1
  const y=targets.map(r=>r.y),ref=y.map(()=>frozen.baseline),nullSet=makeSurrogates(y,frozen.opts.kind,frozen.opts.seed+1)
  const baselineValue=avg(y.map((v,i)=>loss(ref[i],v)))
  const drift=Math.abs(avg(y.slice(0,y.length>>1))-avg(y.slice(y.length>>1)))>.35||Math.abs(avg(y)-frozen.baseline)>.35

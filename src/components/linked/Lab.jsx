@@ -58,6 +58,7 @@ function Delta({name,value}){
 }
 function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urgency,setUrgency,pick,picked}){
  const t=useTwin()
+ const {user}=useAuth()
  const b=result.branches[choice],cs=council&&snapshot().agents.council?PackageRuntime.run(39,{result}):null
  const [narrative,setNarrative]=useState('')
  useEffect(()=>{
@@ -101,7 +102,7 @@ function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urg
  <button onClick={()=>setCouncil(!council)} aria-pressed={council}>Council Mode · {council?'On':'Off'}</button>
  {cs&&<article><h3>Five local perspectives</h3>{['consensus','forecast','dissent','archive','microStep'].map(k=><p key={k}>{cs[k]}</p>)}</article>}
  <article className="b-safe"><h3>Reality vs Sandbox</h3><p>Only the preview changed. Money, messages, files, code and web tools stay locked.</p><p>{result.recommendedSafeMicroStep}</p><small>{status}</small></article>
- <button disabled={!snapshot().onboarded&&!result.id} onClick={()=>leave('verdict')}>Exit & save verdict to Vault</button>
+ <button disabled={!user?.id} onClick={()=>leave('verdict')}>Exit & save verdict to Vault</button>
  <button className="b-primary" onClick={()=>leave('JournalEntry')}>Promote to Real Plan</button>
  <div className="b-actions">{Object.entries(mapping).filter(([k])=>k!=='DreamReport').map(([k,v])=><button key={k} onClick={()=>leave(k)}>{v[0]}</button>)}
  <button onClick={()=>leave('feed')}>Exit & feed Bison</button><button onClick={()=>leave('play')}>Exit & play</button></div>

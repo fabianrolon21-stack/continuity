@@ -36,6 +36,7 @@ export function Report({r}){
  <small>{stamp(r.createdAt)} · {r.source} · Sealed batch {r.modelHash.slice(0,10)}</small>
  <strong className={'s-status '+(r.verdict==='survives'?'ok':'neutral')}>{r.verdict.replaceAll('_',' ')}</strong>
  <p>{r.summary}</p>
+ {Number.isFinite(r.divergence)&&<p role="status" className={r.diverged?'s-warn':''}>{r.diverged?'Shadow disagrees · ':'Shadow check · '}mean gap between forecasts {pct(r.divergence)}. The two chambers scored separate outcomes.</p>}
  {r.call&&<p>First target · You {pct(r.call.guess)} · Model {pct(r.call.p)} · Even odds 50% · Actual {r.call.actual?'Yes':'No'}</p>}
  {r.scores.map(a=><div key={a.modelId} className="s-score">
  <h3>{a.label} · {score(a.infoGainBits)} bits per event</h3>

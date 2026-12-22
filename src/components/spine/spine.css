@@ -8,9 +8,9 @@
 .continuity[data-preview=yes]{--editor:76px}
 .continuity .screen-scroll{min-height:100dvh;padding-top:var(--mast);padding-bottom:calc(120px + env(safe-area-inset-bottom) + var(--editor))}
 .continuity .screen-scroll.studio-shell{padding-bottom:0}
-.continuity .bsn .shell{--dock:var(--spacer);height:calc(var(--visible,100dvh) - var(--mast) - var(--dock));padding-top:8px}
-.continuity .bsn.typing .shell{--dock:0px}
-.continuity .bsn .meter,.continuity .bsn .meter span,.s-bars>div{color:var(--soft);opacity:1;font-weight:750}
+.continuity .studio-shell .bsn .shell{--dock:var(--spacer);height:calc(var(--visible,100dvh) - var(--mast) - var(--dock));padding-top:8px}
+.continuity .studio-shell .bsn.typing .shell{--dock:0px}
+.continuity .bsn .meter,.continuity .bsn .meter span,.s-bars>div{color:#c9c3da;opacity:1;font-weight:750}
 .continuity .bsn .meter b{color:var(--pap)}
 .continuity .bsn .track,.s-track{height:9px;overflow:hidden;position:relative;border-radius:10px;background:#241d33}
 .continuity .bsn .track i,.s-track i{display:block;height:100%;position:relative;border-radius:10px;transform-origin:left;transition:width .7s var(--ease-spring);animation:s-fill .7s var(--ease-spring);background:#4ade80;box-shadow:0 0 10px #4ade8060}

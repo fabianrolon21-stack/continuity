@@ -169,7 +169,7 @@ export async function bisonDeepSleep(durationMode='long'){
   if(v===version&&!inBubble()){
    await disk(owner,'BisonState',{summary:report.summary,reportId:report.id,createdAt:report.createdAt,phase:getCachedFaceState()?.phase||1,xp:getCachedFaceState()?.growthPoints||0}).catch(()=>{})
    if(v!==version||inBubble())return report
-   await disk(owner,'InsightGem',report.patterns.map((observed_connection:string)=>({observed_connection,report:report.id}))).catch(()=>{})
+   await disk(owner,'DreamHypotheses',report.patterns.map((observed_connection:string)=>({observed_connection,report:report.id}))).catch(()=>{})
    note('Deep Sleep · '+report.summary)
    window.dispatchEvent(new CustomEvent('bison:wake',{detail:report}))
   }

@@ -6,7 +6,7 @@ import {useFace,Mascot} from '@/components/linked/Companion'
 import {facts} from '@/lib/fabric'
 import {useTwin,useSpine,haptic,rememberThread} from '@/lib/wall/state'
 import {calibration,streak} from '@/lib/wall/hindsight'
-import {Issue,pct} from '@/components/spine/Widgets'
+import {Issue} from '@/components/spine/Widgets'
 import {Review,Battle} from '@/components/spine/Hindsight'
 import {Suggestion} from '@/components/linked/BrainBasement'
 import {Research} from '@/components/linked/Results'
@@ -15,6 +15,7 @@ import LatestCheckinCard from '@/components/foryou/LatestCheckinCard'
 import AllToolsSheet from '@/components/foryou/AllToolsSheet'
 import {projectQuickAccess} from '@/lib/bison/sanctuary/forYouProjector'
 
+/** @type {Array<[string,string,string,typeof Orbit]>} */
 const spaces=[
  ['Lab','Test scenarios','/lab',FlaskConical],['Council','Multiple angles','/lab?mode=Council',MessagesSquare],
  ['Forge','Build custom tools','/forge',Wrench],['Twin','Vitals & stress','/twin',Activity]
@@ -27,6 +28,7 @@ export default function ForYou(){
  const open=d.threads.find(x=>x.status==='open')
  const [current,review]=useState(null)
  const completed=d.predictions.find(x=>x.id===current&&x.revealedAt)
+ /** @type {Array<[string,string,string,typeof Orbit,string,string]>} */
  const hero=[
  ['Talk to Bison','Unload a thought','/bison',MessageSquareText,d.threads.length+' threads','bison'],
  ['Insights','Review findings','/lab?mode=Insights',Lightbulb,d.insights.length+' passed','insights'],
