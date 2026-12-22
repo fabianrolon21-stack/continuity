@@ -1,3 +1,4 @@
+import {inBubble} from '@/lib/containment';
 import {base44} from '@/api/base44Client';
 import {loadPolicy,readCached} from '@/lib/bison/privacy/firewallPolicy';
 import {clean} from '@/components/studio/core';
@@ -70,6 +71,7 @@ export async function watch(topic) {
   return true;
 }
 export async function checkWatch(){
+  if(inBubble())return;
   if(!state.topic||request||!owner||!navigator.onLine||document.hidden||Date.now()<state.due)return;
   const ctrl=new AbortController();
   request=ctrl;
@@ -110,7 +112,7 @@ export function attachWatch(id){
   };
   function policyChange(){if(!permits(readCached())&&state.topic){pause();replace({...state,note:'Paused by privacy settings.'})}}
   restore();touch();interval=setInterval(tick,30000);
-  const events={pointerdown:touch,keydown:touch,online:touch,storage:store,offline:pause,pagehide:pause,'continuity:policy':policyChange};
+  const events={pointerdown:touch,keydown:touch,online:touch,storage:store,'bison:contain':pause,offline:pause,pagehide:pause,'continuity:policy':policyChange};
   Object.entries(events).forEach(([n,f])=>window.addEventListener(n,f));
   document.addEventListener('visibilitychange',pause);
   return ()=>{

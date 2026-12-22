@@ -1,3 +1,4 @@
+import {inBubble} from '@/lib/containment';
 import { interact } from '@/lib/bison/face/faceEngine';
 // ═══════════════════════════════════════════════
 // CONTINUOUS LIFE — BISON SIMULATION (§1, §3, §10, §11, §12, §18)
@@ -135,6 +136,7 @@ class BisonSimulation {
 
   // ─── the decide → execute → complete → cooldown cycle (§4) ───
   tick() {
+  if(inBubble())return;
     const now = Date.now();
     const world = computeWorldState();
     const presence = getPresence();

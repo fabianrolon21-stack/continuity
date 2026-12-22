@@ -1,3 +1,4 @@
+import {inBubble} from '@/lib/containment';
 // ═══════════════════════════════════════════════
 // BISON FACE ENGINE
 // Deterministic progression state. Persisted on the user record.
@@ -66,6 +67,7 @@ function schedule(){
   if(owner && pending && navigator.onLine)timer=setTimeout(syncGrowth,1000);
 }
 export async function syncGrowth(){
+  if(inBubble())return;
   if(!owner || !pending || writing || !navigator.onLine)return;
   const id=owner, next=cache;
   writing=true;

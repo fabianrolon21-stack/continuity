@@ -1,3 +1,4 @@
+import {inBubble} from '@/lib/containment';
 // Tool usage telemetry: a per-user counter, one record per tool.
 // Local-first: the local ledger stays the source of ordering; this mirrors it
 // into the user's own account so Bison can read which surfaces matter to them.
@@ -7,6 +8,7 @@ const lastSync = new Map();
 const THROTTLE_MS = 30000;
 
 export async function syncToolUsage(toolId, toolLabel) {
+  if(inBubble())return;
   if (!toolId) return null;
   const now = Date.now();
   if (now - (lastSync.get(toolId) || 0) < THROTTLE_MS) return null;
@@ -14,7 +16,7 @@ export async function syncToolUsage(toolId, toolLabel) {
 
   try {
     const existing = await base44.entities.ToolUsage.filter({ tool_id: toolId }, '-updated_date', 1);
-    const record = existing?.items?.[0];
+    const record = existing?.items?.[0] || existing?.[0];
     const stamp = new Date().toISOString();
 
     if (record) {

@@ -1,9 +1,11 @@
+import {inBubble} from '@/lib/containment';
 import {readCached} from '../privacy/firewallPolicy';
 import { runNextTask } from '../tasks/taskManager';
 import { status as resourceStatus } from '../sustainability/resourceSteward';
 
 let timer;
 async function cycle() {
+  if(inBubble())return;
   if (document.hidden || !navigator.onLine || readCached().lockdown) return;
   const level = resourceStatus().level?.id;
   if (['PAUSE_NONESSENTIAL', 'REDUCED_NETWORK', 'MINIMAL'].includes(level)) return;

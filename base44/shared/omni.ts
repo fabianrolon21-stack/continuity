@@ -40,6 +40,9 @@ export const route=(tool:string)=>async(req:Request)=>{
    return Response.json({draft:{entity:spec.name,fields,is_sandbox:true},requiresApproval:true,executed:false})
   }
   if(tool==='omniRead'){
+   if(body.snapshot===true&&Array.isArray(body.entities)){
+    return Response.json(await loadRows(client,user,{entities:body.entities.slice(0,12)}))
+   }
    if(!readable(body.entity,user.role==='admin'))return Response.json({error:'Restricted source'},{status:403})
    return Response.json(await loadRows(client,user,body,true))
   }

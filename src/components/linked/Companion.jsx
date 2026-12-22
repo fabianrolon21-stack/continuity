@@ -1,3 +1,5 @@
+import {deviceTwin} from '@/lib/deviceTwin';
+import {connectFabric} from '@/lib/fabric';
 import {seedPolicy} from '@/lib/bison/privacy/firewallPolicy';
 import {attachWatch} from '@/lib/bison/link/research';
 import {useState,useSyncExternalStore,useEffect,useLayoutEffect} from 'react';
@@ -49,10 +51,12 @@ export default function Companion({children}){
   useLayoutEffect(()=>{
     seedPolicy(user?.privacy_policy);
     bindFace(user);bindMirror(user?.id || '');
+    const disconnect=connectFabric(user);
+    const stopTick=deviceTwin.startTick(user?.id,()=>{const s=life.snapshot().stats;return [100-s.hunger,100-s.thirst,s.energy,s.affection,65]});
     const stop=attachWatch(user?.id);
     setReady(true);
     return ()=>{
-      stop();bindFace(null);bindMirror('');
+      stopTick();disconnect();stop();bindFace(null);bindMirror('');
       client.removeQueries({queryKey:['continuity-owned']});
       client.removeQueries({queryKey:['continuity-summary']});
     };
