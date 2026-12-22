@@ -1,125 +1,128 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Lock, Globe, ShieldAlert, Settings, Music2, HelpCircle } from 'lucide-react';
-import { loadPolicy, connectivityState } from '@/lib/bison/privacy/firewallPolicy';
-import ToySheet from '@/components/toybox/ToySheet';
-import { BisonWordmark } from '@/components/brand/BisonLogo';
-import MusicSheet from '@/components/shell/MusicSheet';
-import { toyFeedback } from '@/lib/toybox/sound';
+import {useState,useEffect,useRef} from 'react'
+import {Link,useLocation,useNavigate} from 'react-router-dom'
+import {LockKeyhole,Music2,Settings2,Ellipsis,FlaskConical,ChevronDown,ShieldCheck,Pause,Network,BookOpen} from 'lucide-react'
+import {CHANNELS,savePolicy} from '@/lib/bison/privacy/firewallPolicy'
+import {Sheet} from '@/components/linked/Lab'
+import {Mascot} from '@/components/linked/Companion'
+import MusicSheet from './MusicSheet'
+import {useSpine,useTwin,update,signal} from '@/lib/wall/state'
+import {usePolicy,Glider,Snapshot} from '@/components/spine/Widgets'
+import {calibration,streak} from '@/lib/wall/hindsight'
+import {useOwn} from '@/components/linked/OwnList'
+import {ToolRegistry} from '@/lib/toolForge'
+import {useAuth} from '@/lib/AuthContext'
 
-const MODES = {
-  LOCAL: { Icon: Lock, tone: 'var(--toy-spring)', fg: '#12200F', label: 'LOCAL', note: 'Optional channels closed. Account and app sync are separate.' },
-  ONLINE: { Icon: Globe, tone: 'var(--toy-gold)', fg: '#1E1626', label: 'ONLINE', note: 'Some channels open' },
-  LOCKDOWN: { Icon: ShieldAlert, tone: 'var(--toy-lucky)', fg: '#FBF3E2', label: 'LOCKDOWN', note: 'Optional channels locked. Account and app sync are separate.' },
-};
-
-// One docked game HUD: privacy sticker, music toy, tutorial, settings.
-export default function GameHud() {
-  const [privacy, setPrivacy] = useState({ mode: 'LOCAL', open: [] });
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-  const [musicOpen, setMusicOpen] = useState(false);
-
-  useEffect(() => {
-    const refresh=()=>loadPolicy().then(p=>setPrivacy(connectivityState(p))).catch(()=>{});
-    refresh();
-    window.addEventListener('continuity:policy',refresh);
-    return ()=>window.removeEventListener('continuity:policy',refresh);
-  }, []);
-
-  const conf = MODES[privacy.mode] || MODES.LOCAL;
-  const { Icon } = conf;
-
-  const knob = {
-    background: 'var(--toy-cream)',
-    border: '3px solid var(--toy-outline)',
-    boxShadow: '0 4px 0 var(--toy-outline)',
-  };
-
-  return (
-    <>
-      <header
-        className="clarity-head fixed top-0 inset-x-0 z-[60]"
-        style={{
-          paddingTop: 'env(safe-area-inset-top)',
-          background: 'var(--toy-ink)',
-          borderBottom: '3px solid var(--toy-outline)',
-          boxShadow: '0 4px 0 rgba(10,6,16,0.45)',
-        }}
-      >
-        <div className="h-[58px] px-3 flex items-center justify-between gap-2">
-          <Link to="/for-you" onClick={() => toyFeedback('pop')} className="min-w-0 no-tap-highlight">
-            <BisonWordmark size={34} />
-          </Link>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => { toyFeedback('boop'); setPrivacyOpen(true); }}
-              aria-label={`Privacy: ${conf.label}`}
-              className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
-              style={{ background: conf.tone, color: conf.fg, border: '2.5px solid var(--toy-outline)', borderRadius: 999, boxShadow: '0 3px 0 var(--toy-outline)' }}
-            >
-              <span className="relative flex items-center justify-center">
-                <span className="badge-mode">{conf.label}</span><Icon className="w-3.5 h-3.5" strokeWidth={2.8} />
-                <span className="toy-blink absolute -top-0.5 -right-1 w-1.5 h-1.5 rounded-full" style={{ background: conf.fg, border: '1px solid var(--toy-outline)' }} />
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => { toyFeedback('pop'); setMusicOpen(true); }}
-              aria-label="Music and sound"
-              className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
-              style={{ ...knob, borderRadius: 11 }}
-            >
-              <Music2 className="w-4 h-4 toy-wobble" style={{ color: '#1E1626' }} strokeWidth={2.6} />
-            </button>
-            <button
-              type="button"
-              onClick={() => { toyFeedback('chime'); window.dispatchEvent(new CustomEvent('bison:how-to-play')); }}
-              aria-label="How to use Bison"
-              className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
-              style={{ ...knob, borderRadius: 999 }}
-            >
-              <HelpCircle className="w-4 h-4" style={{ color: '#1E1626' }} strokeWidth={2.8} />
-            </button>
-            <Link
-              to="/settings"
-              onClick={() => toyFeedback('pop')}
-              aria-label="Settings"
-              className="toy-press w-9 h-9 flex items-center justify-center no-tap-highlight"
-              style={{ ...knob, borderRadius: 11 }}
-            >
-              <Settings className="w-[17px] h-[17px] toy-wobble" style={{ color: '#1E1626' }} strokeWidth={2.6} />
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <ToySheet open={privacyOpen} onClose={() => setPrivacyOpen(false)} title="Privacy" subtitle={conf.note}>
-        <div className="space-y-2 pb-2">
-          <div className="toy-card p-3">
-            <p className="toy-font text-[13px] font-extrabold" style={{ color: 'var(--toy-cream)' }}>{conf.label} mode</p>
-            <p className="text-[11px] mt-1" style={{ color: 'var(--toy-ink-soft)' }}>{conf.note}</p>
-            {privacy.open?.length > 0 && (
-              <p className="text-[11px] mt-1" style={{ color: 'var(--toy-gold)' }}>
-                Open channels: {privacy.open.map(c => c.label).join(' · ')}
-              </p>
-            )}
-          </div>
-          <Link
-            to="/privacy"
-            onClick={() => setPrivacyOpen(false)}
-            className="toy-press min-h-[44px] flex items-center justify-center toy-font text-[12px] font-extrabold no-tap-highlight"
-            style={{ background: 'var(--toy-cream)', color: '#1E1626', border: '3px solid var(--toy-outline)', borderRadius: 14, boxShadow: '0 4px 0 var(--toy-outline)' }}
-          >
-            Open the privacy firewall
-          </Link>
-        </div>
-      </ToySheet>
-
-      <ToySheet open={musicOpen} onClose={() => setMusicOpen(false)} title="Music & sound" subtitle="Docked, never in the way">
-        <MusicSheet />
-      </ToySheet>
-    </>
-  );
+const groups=[
+ ['Live info',['weather','news','updates']],['Knowledge & search',['web']],
+ ['AI & Oracle',['external_ai','oracle']],['Sync & tools',['community','tools','custom_api','sync']]
+]
+const agentNames={council:'Local Council',shadow:'Shadow studies',external:'External agents',commons:'Commons benchmarks'}
+function Toggle({on,set,title,note,disabled=false}){
+ return <button className="s-toggle" role="switch" aria-checked={!!on} disabled={disabled} onClick={()=>set(!on)}>
+ <span>{title}<small>{note}</small></span><i/></button>
+}
+export function Firewall({close=()=>{},compact=false}){
+ const {p,open}=usePolicy(),{d,uid}=useSpine(),[busy,setBusy]=useState(false),[msg,say]=useState('')
+ const {user}=useAuth()
+ const locked=p.lockdown||user?.incident_mode||user?.force_local
+ const set=async next=>{
+  if(busy||locked||!uid)return
+  setBusy(true)
+  const r=await savePolicy(next)
+  say(r.master_firewall===next.master_firewall&&CHANNELS.every(x=>r.channels[x.id]===!!next.channels[x.id])?'Saved in privacy settings.':'Could not confirm. Optional access is closed locally.')
+  setBusy(false)
+ }
+ const count=locked?0:open.length
+ return <div className="s-firewall">
+ <strong key={count} className="s-status"><i className="s-dot"/>Local-first · {count} channels open</strong>
+ <p>Twin Core · Local. Optional connections are separate from account sign-in and saves.</p>
+ {locked?<b>Controls paused by your safety settings.</b>:<Toggle title="Block external channels" note="Keep the switches below saved." disabled={!uid||busy} on={p.master_firewall} set={v=>set({...p,master_firewall:v})}/>}
+ {groups.map(([title,keys])=><details key={title}><summary>{title} · {open.filter(c=>keys.includes(c.id)&&!locked).length}/{keys.length}</summary>
+ {keys.map(k=>{const c=CHANNELS.find(a=>a.id===k)
+ return <Toggle key={k} title={c.label} note={c.note} disabled={!uid||busy||locked||p.master_firewall} on={!!p.channels[k]&&!locked&&!p.master_firewall} set={v=>set({...p,channels:{...p.channels,[k]:v}})}/>})}
+ </details>)}
+ <details><summary>Agent channels · {Object.values(d.agents).filter(Boolean).length} selected</summary>
+ {Object.entries(agentNames).map(([key,label])=><Toggle key={key} title={label}
+  note={key==='external'?'Requires External AI and a separate approval.':key==='commons'?'Aggregate only. No recipient connected.':key==='shadow'?'Parallel checks on a separate window.':'Only on this device.'}
+  disabled={!uid||(['external','commons'].includes(key)&&(locked||!open.some(v=>v.id===(key==='external'?'external_ai':'community')))&&!d.agents[key])}
+  on={d.agents[key]} set={v=>update(x=>{x.agents[key]=v})}/>)}
+ </details>
+ <small>Wall studies use local observations. Opening a channel never starts a collection.</small>
+ {msg&&<span role="status">{msg}</span>}
+ {!compact&&<Link onClick={close} className="b-primary" to="/privacy"><ShieldCheck size={17}/>Privacy settings</Link>}
+ </div>
+}
+function SystemMap({close}){
+ const {d,running,uid}=useSpine(),{open}=usePolicy()
+ const cal=calibration(d.predictions)
+ const {rows}=useOwn('CheckIn')
+ const thread=d.threads.find(t=>t.status==='open')||d.threads[0]
+ const tools=new ToolRegistry(uid).list()
+ return <div className="s-map" onClick={e=>{if(e.target.closest('a'))close()}}>
+ <Snapshot/><Snapshot shadow/>
+ <article><h3>Today · {streak(rows.map(x=>x.date))} day streak</h3>
+ <Link to="/vault">{thread?.title||'Start a thread'}</Link>
+ <p>{cal.due.length} due · {d.rules.filter(r=>r.active).length} active reminders</p>
+ <Link to="/vault?mode=Calibration">Review predictions</Link><Link to="/checkin">Check in</Link></article>
+ <article><h3>Lab · {running||d.reports[0]?.verdict||'Ready'}</h3>
+ <p>{d.observations.length+cal.n} observations · {d.reports.length+Number(!!d.current?.frozen&&!d.current.report)} frozen batches</p>
+ <p>Last Shadow check · {d.shadow[0]?.verdict||d.shadow[0]?.kind||'No runs'}</p>
+ <Link to="/lab?mode=Wall">Structure test</Link></article>
+ <article><h3>Vault · {d.insights.length} confirmed insights</h3>{d.insights.slice(0,3).map(i=><p key={i.id}>{i.title}</p>)}
+ <Link to="/vault?mode=Reports">See reports</Link></article>
+ <article><h3>Forge · {tools.length+d.tools.length} tools</h3>
+ <p>{tools.slice(0,3).map(t=>t.name).join(' · ')}</p>
+ <Link to="/forge">Build a tool</Link><p>External channels · {open.map(c=>c.label).join(', ')||'Closed'}</p>
+ <Link to="/privacy">Privacy settings</Link></article>
+ </div>
+}
+const spine=[['Bison','/bison'],['For You','/for-you'],['Lab','/lab'],['Forge','/forge'],['Vault','/vault'],['Commons','/commons']]
+export default function GameHud({drawer}){
+ const [sheet,show]=useState(''),{pathname,search}=useLocation(),t=useTwin(),{d,running}=useSpine(),{open,p}=usePolicy()
+ const start=useRef(0),go=useNavigate(),rail=useRef(null)
+ const close=()=>show('')
+ useEffect(()=>{
+  close()
+  const map=()=>show('System Map'),privacy=()=>show('Privacy')
+  window.addEventListener('spine:map',map);window.addEventListener('spine:privacy',privacy)
+  const active=rail.current?.querySelector('[aria-current=page]')
+  if(active)rail.current.scrollLeft=active.offsetLeft-rail.current.clientWidth/2+active.clientWidth/2
+  return ()=>{window.removeEventListener('spine:map',map);window.removeEventListener('spine:privacy',privacy)}
+ },[pathname,search])
+ function studio(type){close();if(pathname==='/bison')window.dispatchEvent(new CustomEvent('bison:control',{detail:type}));else go('/bison?'+type+'=1')}
+ const status=running?'Working':d.current&&!d.current.report?'Step '+(d.current.step+1):({survives:'Passed',chance:'Chance',inconclusive:'Unsure',wall_reached:'Plateau'})[d.reports[0]?.verdict]||'Wall'
+ return <>
+ <header className="clarity-head s-top">
+ <div className="s-head">
+ <Link to="/bison" className="s-logo" aria-label="Bison"><Mascot size={35}/><b>Bison</b></Link>
+ <Link className={'s-twin '+(running?'s-running':'')} to="/twin"><i className="s-dot"/>Twin {t.battery}%</Link>
+ <Link className="s-wall" aria-label={'Wall · '+status} to="/lab?mode=Wall"><FlaskConical size={15}/>{status}</Link>
+ <button onClick={()=>show('Privacy')} aria-label="Channel settings" className="s-count"><LockKeyhole size={14}/>{open.length}</button>
+ <button aria-label="Music and sound" onClick={()=>show('Music & sound')}><Music2/></button>
+ <Link aria-label="Settings" to="/settings"><Settings2/></Link>
+ <button aria-label="More controls" onClick={()=>show('Controls')}><Ellipsis/></button>
+ </div>
+ <div className="s-ribbon" onTouchStart={e=>{start.current=e.touches[0].clientY}} onTouchEnd={e=>{if(e.changedTouches[0].clientY-start.current>38)show('System Map')}}>
+ <nav aria-label="System spine" ref={rail}>
+ {spine.map(([n,url])=>{
+  const on=url===pathname
+  return <Link aria-current={on?'page':undefined} key={url} to={url}>{on&&<Glider id="spine-glide"/>}<span><i/>{n}</span></Link>
+ })}
+ </nav>
+ <button title="System Map" aria-label="Open System Map" onClick={()=>show('System Map')}><ChevronDown size={17}/></button>
+ <button aria-label="Privacy" onClick={()=>show('Privacy')}><LockKeyhole size={15}/>{p.lockdown?'!':open.length}</button>
+ </div></header>
+ {sheet&&<Sheet title={sheet} close={close}>
+ {sheet==='Privacy'?<Firewall close={close}/>:sheet==='Music & sound'?<MusicSheet/>:sheet==='System Map'?<SystemMap close={close}/>:<>
+ <button onClick={()=>show('System Map')}>System Map</button>
+ <button onClick={()=>{close();drawer()}}><BookOpen size={17}/>All destinations</button>
+ <button onClick={()=>studio('packages')}><Network size={17}/>43 packages</button>
+ <Link to="/bison?lab=1" onClick={()=>studio('lab')}>Simulation & Action Lab</Link>
+ {pathname==='/bison'&&<><button onClick={()=>studio('pause')}><Pause size={16}/>Pause Studio</button><button onClick={()=>studio('mute')}>Toggle Studio sound</button><button onClick={()=>studio('settings')}>Studio settings</button></>}
+ <Link to="/bison?sleep=1">Deep Sleep</Link>
+ <button onClick={()=>{close();window.dispatchEvent(new Event('bison:how-to-play'))}}>How to use Bison</button>
+ <button onClick={()=>{close();window.dispatchEvent(new Event('spine:welcome'))}}>Start a decision</button>
+ </>}
+ </Sheet>}
+ </>
 }
