@@ -57,7 +57,7 @@ export function runSandboxSimulation(scenario:string,branches:any[]=[],constrain
  const rng=mulberry32(hashSeed(JSON.stringify([text,topic,branches.map(b=>b?.id)])))
  const ctx={...gatherSimulationContext(),...constraints}
  const [m,e,s,t,c]=['mood','energy','stress','trust','closeness'].map(k=>clamp(Number.isFinite(ctx[k])?ctx[k]:5))
- const urgency=clamp(Number(ctx.urgency)||(/today|now|urgent|今天/i.test(text)?7:4))
+ const urgency=clamp(Number.isFinite(ctx.urgency)?ctx.urgency:(/today|now|urgent|今天/i.test(text)?7:4))
  const weight=high?1.9:1
  const keys=['mood','energy','stress','trust','closeness','growthXp','risk','cost','progress']
  const sums=labels.map(()=>keys.map(()=>0)), wins=[0,0,0,0]

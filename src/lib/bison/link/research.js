@@ -1,3 +1,4 @@
+import {computeBroker} from '@/lib/freeResourceBroker';
 import {inBubble} from '@/lib/containment';
 import {base44} from '@/api/base44Client';
 import {loadPolicy,readCached} from '@/lib/bison/privacy/firewallPolicy';
@@ -39,12 +40,14 @@ export async function webAnswer(topic,signal){
 // A user-selected public topic is the only outgoing value. One bounded request,
 // no model, no follow-up fetches, and no execution of returned text.
 export async function publicPages(topic,signal){
+  const gate=await computeBroker.acquire("wikimedia","topic");
+  if(!gate.allowed||inBubble()||signal?.aborted)throw Error(gate.reason);
   const lang=/[\u3400-\u9fff]/.test(topic)?'zh':'en';
   const base='https://'+lang+'.wikipedia.org/';
   const params=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',
     gsrsearch:topic,gsrlimit:'3',gsrnamespace:'0',prop:'info|extracts',exintro:'1',
     explaintext:'1',exchars:'260',exlimit:'3'});
-  const response=await fetch(base+'w/api.php?'+params,{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  const response=await fetch(base+'w/api.php?'+params,{signal,headers:{'Api-User-Agent':'ContinuityTopicWatch/1.0 ('+location.origin+'/work)'},cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
   if(!response.ok)throw Error('Unavailable');
   const data=await response.json();
   if(data.error)throw Error('Unavailable');

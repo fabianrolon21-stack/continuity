@@ -1,3 +1,4 @@
+import {freeResourceBroker,computeBroker} from './freeResourceBroker'
 import {base44} from '@/api/base44Client'
 import {readCached} from '@/lib/bison/privacy/firewallPolicy'
 import {mirrorRows} from '@/lib/bison/continuity/counterfactualEngine'
@@ -198,7 +199,7 @@ export class OfflineOutbox{
 export const outbox=new OfflineOutbox()
 export function countUse(toolId:string){if(!inBubble())recordInvocation({toolId})}
 export function connectFabric(user:any){
- owner=user?.id||'';account=user;scope=[];rows=[];reports=[];saved=[];artifacts=[];checked=0;activity.length=0
+ freeResourceBroker.bind(user);owner=user?.id||'';account=user;scope=[];rows=[];reports=[];saved=[];artifacts=[];checked=0;activity.length=0
  const v=++version
  const id=owner
  eventBus.open(id)
@@ -217,7 +218,7 @@ export function connectFabric(user:any){
   if(!id||inBubble()||document.hidden||user.automation_disabled||Date.now()-last<120000||Date.now()<next||localStorage.getItem('sleep.'+id)!=='on')return
   next=Date.now()+6*3600000
   if(Date.now()-Date.parse(reports[0]?.createdAt)<6*3600000)return
-  void bisonDeepSleep('short').catch(()=>{})
+  void computeBroker.acquire('local-device','compression').then(g=>{if(g.allowed&&v===version&&!inBubble())return bisonDeepSleep('short')}).catch(()=>{})
  }catch{}}
  const timer=window.setInterval(idle,30000)
  window.addEventListener('online',flush);window.addEventListener('pointerdown',touch);window.addEventListener('keydown',touch)
