@@ -14,6 +14,7 @@ import {base44} from '@/api/base44Client'
 import {permits} from '@/lib/bison/link/research'
 import {readCached} from '@/lib/bison/privacy/firewallPolicy'
 import {useConnected} from './OwnList'
+import {installShell} from '@/lib/pwa'
 import {inBubble} from '@/lib/containment'
 
 const pretty=x=>JSON.stringify(x,null,2)
@@ -55,7 +56,7 @@ export function SleepSettings(){
  <div className="b-actions"><Link to="/bison?sleep=1">Deep Sleep now</Link><Link to="/lab">Brain Basement</Link>
  <button onClick={()=>run(()=>refreshLocal(true))}>Refresh offline copy</button>
  <button onClick={()=>run(async()=>{await forgetMirror();return 'Downloaded index cleared. App records unchanged.'})}>Forget offline index</button></div>
- <small>Refresh saves recent eligible account fields in this browser. Use a private device.</small>{status}
+ <button onClick={()=>run(installShell)}>Keep the app shell offline</button><small>Refresh saves recent eligible account fields in this browser. Use a private device.</small>{status}
  </article></section>
 }
 function Twin(){
@@ -72,8 +73,8 @@ function Twin(){
  <p>Preview · {s.battery.toFixed(1)}% battery · stress {Math.round(s.stress)}% · {s.network}</p>
  <div className="b-metrics">{['Food','Water','Energy','Bond','Clarity'].map((n,i)=><label key={n}>{n} {Math.round(s.needs[i])}%<progress max="100" value={s.needs[i]}/></label>)}</div>
  <small>Simulated needs preview in Studio. Real records stay unchanged.</small>
- <label>Clock speed · {s.clockScale}×<input type="range" min="0" max="2" step="1" value={[1,10,60].indexOf(s.clockScale)} onChange={e=>twin.patch({clockScale:[1,10,60][+e.target.value],mode:'SIMULATED'})}/></label>
- <select aria-label="Twin network" value={s.network} onChange={e=>twin.patch({network:e.target.value,mode:'SIMULATED'})}>{['online','slow','offline'].map(x=><option key={x}>{x}</option>)}</select>
+ <label>Clock speed · {s.clockScale}×<input type="range" min="0" max="2" step="1" value={[1,10,60].indexOf(s.clockScale)} onChange={e=>twin.patch({clockScale:+e.target.value===2?60:+e.target.value===1?10:1,mode:'SIMULATED'})}/></label>
+ <select aria-label="Twin network" value={s.network} onChange={e=>twin.patch({network:e.target.value==="slow"?"slow":e.target.value==="offline"?"offline":"online",mode:'SIMULATED'})}>{['online','slow','offline'].map(x=><option key={x}>{x}</option>)}</select>
  <div className="b-actions"><button className="b-primary" onClick={()=>{twin.snapshot();mark('Snapshot saved')}}>Snapshot</button><button onClick={()=>twin.advance(3600)}>Run 1-hour fast sim</button>
  <button onClick={()=>{twin.patch({mode:'REAL',clockScale:1,virtualNow:Date.now(),battery:82,stress:12});mark('Following device time')}}>Use real time</button>
  <Link to="/bison">Inspect in Studio</Link></div>

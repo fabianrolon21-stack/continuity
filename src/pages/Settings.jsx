@@ -1,7 +1,6 @@
 import {SleepSettings} from '@/components/linked/BrainBasement';
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { getTokenBalance } from '@/lib/tokens';
 import { PageHeader } from '@/components/MicroAnimations';
 import { Switch } from '@/components/ui/switch';
 import { Coins, Globe, Zap, Music, Info, Shield, Gauge, ExternalLink, Brain, CloudRain, Lock, Volume2 } from 'lucide-react';

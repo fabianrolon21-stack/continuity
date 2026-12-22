@@ -46,8 +46,8 @@ function prepare(entity,result,branch){
  return {...bisonExecutePlan([{entity,payload}])[0],requestId:id+'_'+entity+'_'+(branch?.id||'report')}
 }
 function Delta({name,value}){
- const abs=['risk','cost'].includes(name),high=['growthXp','progress'].includes(name)
- const f=Math.min(100,Math.abs(value)*(high?3:abs?10:20))
+ const abs=['risk','cost'].includes(name),high=name==='growthXp'
+ const f=Math.min(100,Math.abs(value)*(high?3:20))
  return <div className="b-delta"><span>{name==='growthXp'?'XP':name}</span><b>{value>0&&!abs?'+':''}{Number(value.toFixed(1))}</b>
  <i><i style={{width:f+'%',background:abs?'#ff995d':value<0?'#ffa8ba':'#94f17a'}}/></i></div>
 }
@@ -79,7 +79,7 @@ function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urg
  <small className="b-pill">{b.bisonReaction}</small><h2>{b.id} · {b.label}</h2>
  <p>{narrative||b.horizon.day1}</p>
  <div className="b-metrics">{Object.entries(b.deltas).map(([k,v])=><Delta key={k} name={k} value={v}/>)}</div>
- <small>Modeled changes · risk and cost on a 0–10 scale · simulated phase {b.phase}</small>
+ <small>Modeled changes · risk and cost on a 0–5 scale · simulated phase {b.phase}</small>
  {narrative&&<p><b>Day 1</b> {b.horizon.day1}</p>}<p><b>Week 1</b> {b.horizon.week1}</p><p><b>Month 1</b> {b.horizon.month1}</p>
  </article>
  <div className="b-actions"><button onClick={()=>select((choice+1)%4)}>Try another branch</button><button onClick={replay}><RotateCcw size={15}/>Replay</button></div>

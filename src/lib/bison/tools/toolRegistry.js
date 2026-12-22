@@ -23,6 +23,14 @@ export const TOOL_GROUPS = Object.freeze([
 const T = (id, label, group, route, extra = {}) => ({ id, label, group, route, ...extra });
 
 export const TOOL_REGISTRY = Object.freeze([
+  T('omniSearch', 'Search & graph', 'Bison & tools', '/lab', { icon: '🫧', kind: 'local', target: 'omniSearch', ops: ['read'], status: 'local', bison: 'Local words, dates and record links', blurb: 'Local words, dates and record links' }),
+  T('omniRead', 'Review source index', 'Bison & tools', '/bison?lab=1', { icon: '🫧', kind: 'local', target: 'omniRead', ops: ['read'], status: 'permission', bison: 'Refresh approved account fields', blurb: 'Refresh approved account fields' }),
+  T('omniSimulate', 'Sandbox Bubble', 'Bison & tools', '/bison?simulate=1', { icon: '🫧', kind: 'local', target: 'omniSimulate', ops: ['read'], status: 'local', bison: '600 trials · four outcomes', blurb: '600 trials · four outcomes' }),
+  T('omniWrite', 'Action drafts', 'Bison & tools', '/bison?lab=1', { icon: '🫧', kind: 'local', target: 'omniWrite', ops: ['read'], status: 'permission', bison: 'Review before saving to your account', blurb: 'Review before saving to your account' }),
+  T('bisonDeepSleep', 'Deep Sleep', 'Bison & tools', '/bison?sleep=1', { icon: '🫧', kind: 'local', target: 'bisonDeepSleep', ops: ['read'], status: 'local', bison: 'Group repeated summaries and review forecasts', blurb: 'Group repeated summaries and review forecasts' }),
+  T('bisonCouncil', 'Council', 'Bison & tools', '/bison?council=1', { icon: '🫧', kind: 'local', target: 'bisonCouncil', ops: ['read'], status: 'local', bison: 'Five local perspectives', blurb: 'Five local perspectives' }),
+  T('toolForge', 'Tool Forge', 'Bison & tools', '/lab?forge=1', { icon: '🫧', kind: 'local', target: 'toolForge', ops: ['read'], status: 'local', bison: 'Build a local computation', blurb: 'Build a local computation' }),
+  T('deviceTwin', 'Device Twin', 'Bison & tools', '/lab', { icon: '🫧', kind: 'local', target: 'deviceTwin', ops: ['read'], status: 'local', bison: 'Fast forward and roll back a preview', blurb: 'Fast forward and roll back a preview' }),
   // Daily loop
   T('checkin', 'Check-in', 'Daily loop', '/checkin', { icon: '📋', kind: 'entity', target: 'CheckIn', ops: ['read', 'create'], status: 'ready', bison: 'read and create check-ins', blurb: 'Mood, energy, sleep, steps' }),
   T('journal', 'Journal', 'Daily loop', '/reflect', { icon: '📖', kind: 'entity', target: 'JournalEntry', ops: ['read', 'create', 'update'], status: 'ready', bison: 'read and write journal entries', blurb: 'Write, tag, reflect' }),

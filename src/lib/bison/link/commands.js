@@ -14,6 +14,7 @@ const sources={
   MemoryArchive:['Archives','/archives',x=>[x.title,x.category,x.description]],
   DecisionSimulation:['Decisions','/decisions',x=>[x.situation,x.recommended_action,x.observed_outcome]]
 };
+/** @type {[RegExp, string][]} */
 const aliases=[
   [/\b(?:mirror|open loops?)\b|镜子|镜像/i,'Mirror'],
   [/\b(?:reflections?|reflect|journals?|diary)\b|反思|日记/i,'JournalEntry'],

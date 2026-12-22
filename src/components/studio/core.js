@@ -1,3 +1,4 @@
+import {computeBroker} from '@/lib/freeResourceBroker';
 import { Zap, Heart, Droplet, Apple, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 const translate = z => (en,cn) => z ? cn : en;
@@ -223,7 +224,7 @@ function sound(ref,hz=520){
 
 async function lookup(kind,q,z,signal){
  const t=translate(z),get=async url=>{
-  const r=await fetch(url,{signal,credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
+  const r=await fetch(url,{signal,headers:kind==='wiki'?{'Api-User-Agent':'ContinuityStudio/1.0 ('+location.origin+'/work)'}:{},credentials:"omit",referrerPolicy:"no-referrer",redirect:"error"});
   if(!r.ok||Number(r.headers.get("content-length"))>500000)throw Error();
   return r.json();
  };
@@ -234,6 +235,8 @@ async function lookup(kind,q,z,signal){
   return {text:t("Reference rates for 1 USD","1 美元的参考汇率")+"\n"+rows.map(x=>x.quote+" "+x.rate+"  ·  "+clean(x.date,10)).join("\n")+"\nFrankfurter"};
  }
  if(kind==="wiki"){
+  const gate=await computeBroker.acquire('wikimedia','topic');
+  if(!gate.allowed)throw Error(gate.reason);
   const lang=z?"zh":"en";
   const d=await get("https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=extracts&exintro=1&explaintext=1&exchars=700&redirects=1&titles="+encodeURIComponent(q));
   const page=Object.values(d.query.pages)[0];if(!page?.extract||!Number.isInteger(page.pageid))throw Error();

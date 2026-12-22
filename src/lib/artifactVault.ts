@@ -14,7 +14,7 @@ async function fromFile(file:File){
  if(ext==='pdf'){
   const pdf=await import('pdfjs-dist')
   pdf.GlobalWorkerOptions.workerSrc=(await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
-  const task=pdf.getDocument({data:new Uint8Array(data),isEvalSupported:false,disableFontFace:true,useSystemFonts:false})
+  const task=pdf.getDocument({data:new Uint8Array(data),disableFontFace:true,useSystemFonts:false})
   try{
    const doc=await task.promise
    for(let i=1;i<=Math.min(doc.numPages,5)&&summary.length<1500;i++){

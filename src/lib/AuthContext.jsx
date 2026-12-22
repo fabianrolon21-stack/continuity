@@ -15,6 +15,11 @@ export const AuthProvider = ({ children }) => {
   const [appPublicSettings, setAppPublicSettings] = useState(null); // Contains only { id, public_settings }
 
   useEffect(() => {
+    if(!navigator.onLine){
+      setIsLoadingAuth(false);setIsLoadingPublicSettings(false);setAuthChecked(true);
+      window.addEventListener('online', checkAppState, {once:true});
+      return ()=>window.removeEventListener('online',checkAppState);
+    }
     checkAppState();
   }, []);
 

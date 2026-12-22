@@ -25,8 +25,8 @@ export default function ToolkitSheet({ open, onClose }) {
                   >
                     <span className="text-[15px] shrink-0" aria-hidden="true">{tool.icon}</span>
                     <div className="min-w-0 flex-1">
-                      <p className="toy-font text-[11px] font-extrabold truncate" style={{ color: 'var(--toy-cream)' }}>{tool.label}</p>
-                      <p className="text-[10px] truncate" style={{ color: 'var(--toy-ink-soft)' }}>{tool.blurb}</p>
+                      <p className="toy-font text-[11px] font-extrabold break-words" style={{ color: 'var(--toy-cream)' }}>{tool.label}</p>
+                      <p className="text-[10px] break-words" style={{ color: 'var(--toy-ink-soft)' }}>{tool.blurb}</p>
                     </div>
                     <span
                       className="shrink-0 text-[9px] font-bold px-1.5 py-0.5"
@@ -49,7 +49,7 @@ export default function ToolkitSheet({ open, onClose }) {
           </div>
         ))}
         <p className="text-[10px] leading-relaxed pb-2" style={{ color: 'var(--toy-ink-soft)' }}>
-          Deletes never happen without you saying yes in the conversation. Ask Bison "list your tools and access" and it answers from this list.
+          Use the bubble to try a decision. Only approved saves leave the preview. You can review access in Privacy.
         </p>
       </div>
     </ToySheet>

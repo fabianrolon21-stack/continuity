@@ -63,7 +63,7 @@ function writeLedger(events) {
 }
 
 // Local, consent-scoped. Nothing here is synced anywhere.
-export function recordInvocation({ toolId, at = Date.now(), adverse = false } = {}) {
+export function recordInvocation({ toolId = "", at = Date.now(), adverse = false } = {}) {
   if (!TOOL_IDS.has(toolId)) return null;
   const events = readLedger();
   const event = { toolId, at: new Date(at).toISOString(), adverse: !!adverse };

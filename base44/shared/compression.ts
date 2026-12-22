@@ -86,7 +86,7 @@ export function simulateLeafRun({ x = 0, y = 0, vx = 0.9, vy = 0, wind = 0.02, s
 
 export function simulateLeafFall({ initial_conditions = {}, steps = 160 } = {}) {
   const count = Math.min(MAX_STEPS, Math.max(2, Math.floor(Number(steps) || 160)));
-  const ic = initial_conditions && typeof initial_conditions === 'object' ? initial_conditions : {};
+  const ic:Record<string,any> = initial_conditions && typeof initial_conditions === 'object' ? initial_conditions : {};
   const base = simulateLeafRun({ ...ic, steps: count });
 
   // The same rulebook, started one part in a million to the side.
@@ -204,7 +204,7 @@ export function computeCompressibility(outputs = []) {
 }
 
 // ── The core computation: randomness as a relation ───────────────
-export function scoreRelation({ outputs = [], compressionBits = 1e14, storageBits = 1e14, combospaceSize } = {}) {
+export function scoreRelation({ outputs = [], compressionBits = 1e14, storageBits = 1e14, combospaceSize=undefined } = {}) {
   const compress = computeCompressibility(outputs);
   const descriptionBits = Math.max(1, compress.description_bits);
   const compression = Math.max(1, Number(compressionBits) || 1);
