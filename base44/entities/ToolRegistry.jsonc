@@ -1,0 +1,53 @@
+{
+  "name": "ToolRegistry",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "toolId": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "manifest": {
+      "type": "object"
+    },
+    "hash": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "previousVersion": {
+      "type": "string"
+    },
+    "bison_request_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

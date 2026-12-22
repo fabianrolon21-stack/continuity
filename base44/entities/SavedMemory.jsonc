@@ -108,6 +108,9 @@
     "last_external_access": {
       "type": "string",
       "format": "date-time"
+    },
+    "bison_request_id": {
+      "type": "string"
     }
   },
   "required": [

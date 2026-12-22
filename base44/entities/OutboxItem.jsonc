@@ -1,0 +1,47 @@
+{
+  "name": "OutboxItem",
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string"
+    },
+    "entity": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "attempts": {
+      "type": "number"
+    },
+    "queuedAt": {
+      "type": "string"
+    },
+    "completedAt": {
+      "type": "string"
+    },
+    "bison_request_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "requestId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

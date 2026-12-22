@@ -1,0 +1,44 @@
+{
+  "name": "BisonState",
+  "type": "object",
+  "properties": {
+    "phase": {
+      "type": "number"
+    },
+    "xp": {
+      "type": "number"
+    },
+    "lastReport": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "preferences": {
+      "type": "object"
+    },
+    "updatedAt": {
+      "type": "string"
+    },
+    "bison_request_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "phase"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

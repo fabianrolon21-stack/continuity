@@ -15,6 +15,9 @@
     "last_used": {
       "type": "string",
       "format": "date-time"
+    },
+    "bison_request_id": {
+      "type": "string"
     }
   },
   "required": [

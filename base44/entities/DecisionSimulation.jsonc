@@ -52,6 +52,9 @@
     },
     "model_adjustment": {
       "type": "string"
+    },
+    "bison_request_id": {
+      "type": "string"
     }
   },
   "required": [

@@ -1,0 +1,53 @@
+{
+  "name": "TwinSnapshot",
+  "type": "object",
+  "properties": {
+    "snapshotId": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "virtualNow": {
+      "type": "string"
+    },
+    "clockScale": {
+      "type": "number"
+    },
+    "battery": {
+      "type": "number"
+    },
+    "stress": {
+      "type": "number"
+    },
+    "network": {
+      "type": "string"
+    },
+    "needs": {
+      "type": "object"
+    },
+    "mode": {
+      "type": "string"
+    },
+    "bison_request_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshotId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

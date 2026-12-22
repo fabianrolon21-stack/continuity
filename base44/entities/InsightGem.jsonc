@@ -66,6 +66,9 @@
         "INVALIDATED"
       ],
       "default": "PENDING"
+    },
+    "bison_request_id": {
+      "type": "string"
     }
   },
   "required": [

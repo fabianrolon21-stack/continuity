@@ -1,0 +1,65 @@
+{
+  "name": "Simulation",
+  "type": "object",
+  "properties": {
+    "scenario": {
+      "type": "string"
+    },
+    "intent": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "selected": {
+      "type": "string"
+    },
+    "is_sandbox": {
+      "type": "boolean",
+      "default": true
+    },
+    "trialsRun": {
+      "type": "number"
+    },
+    "sourceEntityIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "recommendedSafeMicroStep": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "bison_request_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "scenario",
+    "is_sandbox",
+    "summary"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

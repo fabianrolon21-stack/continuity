@@ -1,0 +1,62 @@
+{
+  "name": "DreamReport",
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string"
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "crawled": {
+      "type": "object"
+    },
+    "forecasts": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "count": {
+      "type": "number"
+    },
+    "duplicates": {
+      "type": "number"
+    },
+    "ratio": {
+      "type": "number"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "bison_request_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "summary"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "Artifact",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string"
+    },
+    "size": {
+      "type": "number"
+    },
+    "digest": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "localKey": {
+      "type": "string"
+    },
+    "archiveId": {
+      "type": "string"
+    },
+    "sequenceId": {
+      "type": "string"
+    },
+    "validated": {
+      "type": "boolean"
+    },
+    "bison_request_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
