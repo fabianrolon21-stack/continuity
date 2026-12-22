@@ -29,6 +29,7 @@ export async function disk(uid:string,store:string,data?:any):Promise<any>{
   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)
  })
  const database=await db
+ if(inBubble()&&data!==undefined&&store!=='Simulation')throw Error('Drafts only')
  return new Promise((resolve,reject)=>{
   const key=JSON.stringify([uid,store]),write=data!==undefined
   const tx=database.transaction('local',write?'readwrite':'readonly'),bucket=tx.objectStore('local')
@@ -49,6 +50,13 @@ const pending=new Map<number,any>()
 let handoff:any=null
 export function focusOn(entity:string,row:any){
  handoff=project(entity,row,owner)||null
+}
+export function focusArtifact(id:string){
+ const item=artifacts.find(x=>x.id===id&&x.validated)
+ const scenario=item?.workflow?.scenario
+ if(!owner||typeof scenario!=='string'||!scenario.trim()||scenario.length>1600)return false
+ handoff={id:item.id,entity:'Artifact',fields:{title:item.title},scenario}
+ return true
 }
 export function takeFocus(){const x=handoff;handoff=null;return x}
 export function facts(){return {loaded:new Set(rows.map(r=>r.entity)).size,count:rows.length,checked,reports,saved}}
@@ -87,7 +95,8 @@ function rebuild(){
   items.forEach(item=>add(project(entity,{...item,created_by_id:owner,created_date:item.createdAt},owner)))
  rows=[...data.values()]
  const corpus=[...rows,...PackageRuntime.index()]
- index=()=>compileGraph(corpus)
+ let cached
+ index=()=>cached??=compileGraph(corpus)
  if(worker)void ask('index',corpus)
 }
 export async function omniSearch(query:string,intent='general',entities:string[]=[]){
@@ -235,8 +244,14 @@ export function connectFabric(user:any){
   scope=m.rows||[];checked=m.checked||0;saved=[...new Map([...saved,...s].map(x=>[x.id,x])).values()];reports=r;artifacts=a;dirty=true;rebuild()
   window.dispatchEvent(new Event('bison:activity'))
  })
+ const mark=()=>{dirty=true}
+ window.addEventListener('mirror:change',mark)
+ const changed=(e:StorageEvent)=>{if(e.key==='bison_counterfactuals_v2.'+owner)mark()}
+ window.addEventListener('storage',changed)
  const unsub=client.getQueryCache().subscribe(e=>{if(e.query.queryKey[0]==='continuity-owned'&&e.type==='updated')dirty=true})
  const flush=()=>{void outbox.replay()?.catch(()=>{})}
+ const becameVisible=()=>{if(!document.hidden)flush()}
+ document.addEventListener('visibilitychange',becameVisible)
  let last=Date.now(),next=Date.now()
  const touch=()=>{last=Date.now()}
  const idle=()=>{try{
@@ -248,5 +263,5 @@ export function connectFabric(user:any){
  const timer=window.setInterval(idle,30000)
  window.addEventListener('online',flush);window.addEventListener('pointerdown',touch);window.addEventListener('keydown',touch)
  if(navigator.onLine)flush()
- return ()=>{version++;owner='';handoff=null;terminate();unsub();eventBus.open('');window.removeEventListener('online',flush);window.removeEventListener('pointerdown',touch);window.removeEventListener('keydown',touch);clearInterval(timer)}
+ return ()=>{version++;owner='';handoff=null;terminate();unsub();window.removeEventListener('mirror:change',mark);window.removeEventListener('storage',changed);eventBus.open('');window.removeEventListener('online',flush);document.removeEventListener('visibilitychange',becameVisible);window.removeEventListener('pointerdown',touch);window.removeEventListener('keydown',touch);clearInterval(timer)}
 }

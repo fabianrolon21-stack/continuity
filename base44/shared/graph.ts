@@ -3,7 +3,7 @@ const tokenize=(s:string)=>s.toLowerCase().match(/[a-z0-9á-ú]{2,}|[\u3400-\u9f
 const flatten=(x:any)=>Object.values(x||{}).filter(v=>['string','number'].includes(typeof v)||Array.isArray(v)).join(' ').replace(/\s+/g,' ').trim()
 export function compileGraph(rows:any[]){
  const docs=rows.map(r=>{
-  const text=flatten(r.fields),words=tokenize(r.entity+' '+text)
+  const text=flatten(r.fields),words=tokenize(r.entity+' '+r.entity.replace(/([a-z])([A-Z])/g,'$1 $2')+' '+text)
   const freq=new Map<string,number>()
   for(const w of words)freq.set(w,(freq.get(w)||0)+1)
   return {...r,text,freq,length:words.length,neighbors:new Set<number>()}
@@ -30,7 +30,7 @@ export function compileGraph(rows:any[]){
  const idf=(t:string)=>1+Math.log((1+docs.length)/(1+(df.get(t)||0)))
  const lengths=docs.map(d=>Math.sqrt([...d.freq].reduce((total,[t,f])=>total+((1+Math.log(f))*idf(t))**2,0))||1)
  return (query:string,intent='general',limit=12,now=Date.now())=>{
-  const terms=[...new Set(tokenize(query))].slice(0,18),score=new Float64Array(docs.length),hops=new Uint8Array(docs.length)
+  const terms=[...new Set(tokenize(query.replace(/^(?:search (?:all|my) |omni |全局搜索)/i,'').replace(/\b(memories|dreams|insights|packages)\b/gi,m=>({memories:'memory',dreams:'dream',insights:'insight',packages:'package'})[m.toLowerCase()]||m)))].slice(0,18),score=new Float64Array(docs.length),hops=new Uint8Array(docs.length)
   const norm=Math.sqrt(terms.reduce((t,w)=>t+idf(w)**2,0))||1
   docs.forEach((d,i)=>{
    let rank=0,similarity=0

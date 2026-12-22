@@ -608,7 +608,14 @@
  .continuity .bsn.typing .quick,.continuity .bsn.typing .mast,.continuity .bsn.typing .footnote,.continuity:has(.typing)>nav{display:none}
 }
 @media(max-width:780px) and (max-height:735px){.continuity .bsn .footnote,.continuity .bsn .care>.space h2{display:none}.continuity .bsn .care>.space{justify-content:end;height:18px}.continuity .bsn .habitat:not(.big) .scene{height:100px}}
-@media(max-width:780px) and (max-height:660px){.continuity .bsn .habitat:not(.big){display:none}}
+.continuity .bsn .mini-switch{display:none}
+@media(max-width:780px) and (max-height:660px){
+ .continuity .bsn:not(.mini-care) .habitat:not(.big),.continuity .bsn.mini-care .workspace,.continuity .bsn .brand .lab-open,.continuity .bsn .brand .mini{display:none}
+ .continuity .bsn .mini-switch{display:inline-flex;color:#26162e;background:#a4f07f}
+ .continuity .bsn.mini-care main{display:block;overflow:auto}
+ .continuity .bsn.mini-care .habitat{display:flex;flex-direction:column;height:auto}
+ .continuity .bsn.mini-care .habitat:not(.big) .scene{height:clamp(100px,32dvh,195px)}
+}
 @media(max-width:350px){.continuity .bsn .brand>a,.continuity .bsn .tray button small{display:none}.continuity .bsn .care .items button{font-size:11px}.continuity .bsn .care .items{gap:3px}}
 
 

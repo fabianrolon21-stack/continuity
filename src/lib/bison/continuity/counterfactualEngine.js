@@ -19,10 +19,12 @@ export function loadCounterfactuals() {
 function persist(records){
   local=records.slice(0,100);
   if(owner)try{localStorage.setItem(key(owner),JSON.stringify(local));failed=false}catch{failed=true;return false}
+  window.dispatchEvent(new Event('mirror:change'));
   return !!owner;
 }
 export function rememberMirror(text) {
   recent=[{timestamp:Date.now(),chosenAction:text.slice(0,2000),decisionId:'temp'+Date.now()},...recent.filter(v=>v.chosenAction!==text)].slice(0,20);
+  window.dispatchEvent(new Event('mirror:change'));
 }
 export function mirrorRows(id) {
   if(!id || id!==owner)return [];

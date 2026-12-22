@@ -7,8 +7,11 @@ import {readdirSync} from 'node:fs'
 
 const tables=readdirSync('base44/entities').filter(f=>f.endsWith('.jsonc')).map(f=>f.replace('.jsonc',''))
 assert.deepEqual(tables.sort(),Object.keys(ENTITY_REGISTRY).sort())
-for(const blocked of ['SecretEntry','User','CommunicationFingerprint','PrivateThought','TokenTransaction','not_a_table','constructor','__proto__','AuditLog'])assert.equal(readable(blocked),false)
+for(const blocked of ['SecretEntry','BisonPermissionProfile','DataSharingConsent','User','PrivateThought','UstpTransmission','TokenTransaction','not_a_table','constructor','__proto__','AuditLog'])assert.equal(readable(blocked),false)
 const identity={id:'a',created_by_id:'user-a',content:'example',token:'never',title:'test'}
+// Only a sample count, never communication contents or stylistic features.
+assert.deepEqual(project('CommunicationFingerprint',{...identity,sample_count:3,vocabulary_patterns:'hidden'},'user-a').fields,{sample_count:3})
+assert.equal(project('CommunicationFingerprint',{...identity,sample_count:3},'user-b'),null)
 assert.equal(project('JournalEntry',identity,'user-b'),null)
 assert.deepEqual(project('JournalEntry',identity,'user-a').fields,{title:'test',content:'example'})
 assert.equal(tables.filter(n=>readable(n)).length,49)
@@ -22,7 +25,7 @@ const rows=[
  {id:'R',entity:'Relationship',fields:{trust_level:6,closeness_level:5,sourceEntityIds:['JournalEntry:J']}},
  {id:'D',entity:'DecisionSimulation',fields:{situation:'Plan a study break',sourceEntityIds:['Relationship:R']}}
 ]
-const corpus=[...rows,...tables.filter(n=>!rows.some(x=>x.entity===n)).slice(0,45).map((entity,i)=>({id:'fixture-'+i,entity,fields:{title:'event '+i}}))]
+const corpus=[...rows,...tables.filter(n=>readable(n)&&!rows.some(x=>x.entity===n)).slice(0,45).map((entity,i)=>({id:'fixture-'+i,entity,fields:{title:'event '+i}}))]
 assert.equal(new Set(corpus.map(x=>x.entity)).size,49)
 const search=compileGraph(corpus)
 const hits=search('bodega')

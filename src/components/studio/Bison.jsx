@@ -82,6 +82,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  const {user}=useAuth();
  const lastQuery=useRef(null);
  const [z,setZ]=useState(false),t=translate(z);
+ const [miniCare,toggleCare]=useState(false);
  const [w,setWorld,world]=useLive(()=>fresh(false)),[tab,setTab]=useState("chat"),[dlg,setDlg]=useState(null);
  const [input,setInput]=useState(""),[result,setResult]=useState(null),[seed,setSeed]=useState(null);
  const [log,setLog]=useState([]),[receipts,setReceipts]=useState([]),[notes,setNotes]=useState("");
@@ -415,12 +416,13 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   [Timer,t("Set a reminder","设置提醒"),t("Start a focus timer","开始专注计时"),()=>open("timer")],
   [Dices,t("Let’s play","一起玩"),t("Toss the ball","抛个球"),()=>move("ball")]
  ];
- return <div ref={root} className={"bsn"+(nowMode!=="FULL"?" eco":"")} lang={z?"zh-CN":"en"}>
+ return <div ref={root} className={"bsn"+(miniCare?" mini-care":"")+(nowMode!=="FULL"?" eco":"")} lang={z?"zh-CN":"en"}>
  <style>{CSS}</style>{lab.node}
  <div className="shell">
  <header className="space mast">
  <div className="row brand">{home&&<Link to={home} className="icon" aria-label={t("Return home","返回首页")} title={t("Return home","返回首页")}><Home/></Link>}
- <button className="btn lab-open" onClick={lab.open} disabled={!!busy}>🫧 {t('Lab','模拟')}</button>{twin.mode==='SIMULATED'&&<Link className="mini" to="/lab">Twin {Math.round(twin.battery)}%</Link>}</div>
+ {!paused&&<button className="btn mini-switch" aria-pressed={miniCare} onClick={()=>toggleCare(v=>!v)}>{miniCare?t('Chat','聊天'):t('Valley','山谷')}</button>}
+ <button className="btn lab-open"  onClick={lab.open} disabled={!!busy}>🫧 {t('Lab','模拟')}</button>{twin.mode==='SIMULATED'&&<Link className="mini" to="/lab">Twin {Math.round(twin.battery)}%</Link>}</div>
  <div className="row controls">
  <button className="pack" onClick={()=>open("packages")}><Network/>43 <span>{t("packages","个模块")}</span></button>
  <button className="icon" aria-label={muted?t("Sound on","开启声音"):t("Sound off","静音")} onClick={()=>{if(muted)sound(audio);setMuted(!muted)}}>{muted?<VolumeX/>:<Volume2/>}</button>

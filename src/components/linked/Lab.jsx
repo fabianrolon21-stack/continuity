@@ -213,7 +213,7 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
   if(q.has('council'))setCouncil(true)
   if(sample||focus||q.has('simulate')){
    const label=focus?.fields?.title||focus?.fields?.situation||focus?.fields?.plant_type||focus?.entity
-   void route(sample||(focus?'What if I take one small step on '+label+'?':'Simulate today'),true,focus)
+   void route(sample||focus?.scenario||(focus?'What if I take one small step on '+label+'?':'Simulate today'),true,focus)
   }else if(q.has('sleep'))void sleep()
   else if(q.has('packages'))open('packages')
   else if(q.has('lab')||q.has('council'))show('Simulation & Action Lab')

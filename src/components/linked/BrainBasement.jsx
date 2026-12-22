@@ -1,10 +1,10 @@
 import {useEffect,useState} from 'react'
 import {useAuth} from '@/lib/AuthContext'
-import {Link,useSearchParams} from 'react-router-dom'
+import {Link,useNavigate,useSearchParams} from 'react-router-dom'
 import {deviceTwin as twin,eventBus} from '@/lib/deviceTwin'
 import {ToolRegistry,example,pack,downloadArtifact,importFileAsText,runForgedToolInWorker,chooseFile} from '@/lib/toolForge'
 import {ingest,exportZip} from '@/lib/artifactVault'
-import {lastSearchMs,activity,outbox,readLocal,forgetMirror,facts,note,bisonDeepSleep,omniSearch,refreshLocal} from '@/lib/fabric'
+import {focusArtifact,lastSearchMs,activity,outbox,readLocal,forgetMirror,facts,note,bisonDeepSleep,omniSearch,refreshLocal} from '@/lib/fabric'
 import {deadLetters} from '@/lib/orchestration'
 import {COMMONS_REGISTRY,jurisdictions} from '@/lib/commonsRegistry'
 import {computeBroker,freeResourceBroker as broker} from '@/lib/freeResourceBroker'
@@ -29,6 +29,7 @@ function useJob(){
  return {run,busy,status:message?<p role="status">{message}</p>:null}
 }
 export function Suggestion(){
+ const navigate=useNavigate()
  const {user}=useAuth(),[item,pin]=useState(null)
  const [report,set]=useState(null)
  useEffect(()=>{
@@ -40,7 +41,7 @@ export function Suggestion(){
   return ()=>window.removeEventListener('bison:activity',refresh)
  },[user?.id])
  return <section className="b-lab">
- {item&&<article><small>Pinned for you</small><b>{item.title}</b><div className="b-actions"><Link to={item.to==='/lab?forge=1'?item.to:'/bison?lab=1'}>Open</Link><button onClick={()=>{localStorage.removeItem('bison.pin.'+user.id);pin(null)}}>Unpin</button></div></article>}
+ {item&&<article><small>Pinned for you</small><b>{item.title}</b><div className="b-actions"><button onClick={()=>navigate(item.to==='/lab?forge=1'?item.to:item.artifact&&focusArtifact(item.artifact)?'/bison?focus=1':'/bison?lab=1')}>Open</button><button onClick={()=>{localStorage.removeItem('bison.pin.'+user.id);pin(null)}}>Unpin</button></div></article>}
  {!item&&report&&<Link to="/bison?lab=1">☀ Morning Report · {report.proposals[0]}</Link>}
  <div className="b-actions"><Link to="/bison?simulate=1">🫧 Sandbox</Link><Link to="/bison?council=1">Council</Link><Link to="/lab?forge=1">Tool Forge</Link><Link to="/lab">Device Twin</Link></div>
  </section>
