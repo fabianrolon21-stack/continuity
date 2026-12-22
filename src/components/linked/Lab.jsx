@@ -23,6 +23,7 @@ export function SimLink({entity,row}){
 export function Sheet({title,close,children}){
  const ref=useRef(null)
  useEffect(()=>{const d=ref.current;d.showModal();return ()=>d.close()},[])
+ useEffect(()=>{ref.current.scrollTop=0},[title])
  return createPortal(<dialog ref={ref} className="b-lab b-dialog" aria-label={title} onCancel={e=>{e.preventDefault();close()}}>
  <header><b>{title}</b><button aria-label="Close" onClick={close}><X size={18}/></button></header>
  <section>{children}</section></dialog>,document.body)

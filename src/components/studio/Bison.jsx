@@ -111,7 +111,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  };
  const lab=useLab({say,move,open,setInput,stats:w.stats,busy,toast,record});
  function open(kind,data=null){setError("");setSeed(data);setDlg(kind)}
- function navigate(id){setTab(id);setDlg(null);setError("");if(feed.current)feed.current.scrollTop=0}
+ function navigate(id){if(inBubble())return;setTab(id);setDlg(null);setError("");if(feed.current)feed.current.scrollTop=0}
  function move(key,robot=false,quiet=false){
   if(inBubble()||pauseRef.current||!Object.hasOwn(ITEMS,key))return;
   const [, , ,hz,en,cn]=ITEMS[key],earned=robot?0:life?GROWTH_VALUES[automaticKey(key)]||0:key==="pet"?2:8;
@@ -315,12 +315,12 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   if(key==="stop"){freeze();setInput("");return}
   if(job.current)return;
   navigate("chat");setInput("");
-  if(await lab.route(raw)||inBubble())return;
+  if(await lab.route(raw)||inBubble()||pauseRef.current)return;
   const cmd=parseCommand(raw,lastQuery.current);
   if(cmd?.web&&(user?.force_local||user?.incident_mode)){say('Local mode · web access is paused.');return}
   lastQuery.current=cmd?.tables?cmd:null;
   if(cmd && !cmd.care && cmd.math===undefined && !cmd.stats){
-    const j=begin('search',40000);if(!j)return;
+    const j=begin('search',20000);if(!j)return;
     say(raw,'','me','',{});
     try{
       const result=await answerCommand(user?.id,cmd,j.ctrl.signal);
@@ -375,7 +375,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
     t("Tell me your two choices in the form “A vs B”. Then we can compare what you gain, what you risk and what each costs.","输入“方案甲 vs 方案乙”，我们就能比较收益、风险和成本。"):
     t("Local tools are on. Try “20 × 4”, “tea vs coffee”, “5 min timer” or “wiki Bison”. For open-ended questions, choose a chat model in Settings.","本地工具已开启。可以试试“20 × 4”、“茶 vs 咖啡”、“5分钟”或“维基 野牛”。开放式问题可在设置中选择聊天模型。")));return;
   }
-  const j=begin("ai",45000);if(!j)return;
+  const j=begin("ai",20000);if(!j)return;
   try{
    if(engine==='base'){
      const policy=await loadPolicy({force:true});if(job.current!==j)return;
@@ -472,7 +472,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  </div>}
  </div>
  {tab==="chat"&&<footer>
- <div className="quick">{lab.tray}
+ <div className="quick" aria-label="Quick actions">{lab.tray}
  <button onClick={()=>send('search the mirror')}>{t('Mirror','镜子')}</button>
  <button onClick={()=>send('search my reflections')}>{t('Reflections','反思')}</button>
  <Link to="/work">{t('Follow a topic','关注话题')}</Link>

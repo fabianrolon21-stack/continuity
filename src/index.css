@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -33,9 +32,9 @@
     --radius: 0.75rem;
     --atmospheric-glow-shadow: 0 0 20px hsl(42 63% 55% / 0.08), 0 4px 24px hsl(268 16% 5% / 0.4);
     --atmospheric-glow-border: hsl(42 63% 55% / 0.1);
-    --font-heading: 'Baloo 2', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Baloo 2', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Baloo 2 Variable', 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Baloo 2 Variable', 'DM Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
     /* ── Toy-box ink palette ── */
     --toy-void: #150F1B;
@@ -612,3 +611,21 @@
 @media(max-width:780px) and (max-height:660px){.continuity .bsn .habitat:not(.big){display:none}}
 @media(max-width:350px){.continuity .bsn .brand>a,.continuity .bsn .tray button small{display:none}.continuity .bsn .care .items button{font-size:11px}.continuity .bsn .care .items{gap:3px}}
 
+
+.continuity .studio-shell .bsn :is(.bubble,.mine) :is(p,strong,small,a,span){color:#20182b!important}
+.continuity .bsn .welcome .bubble p{font-weight:540;font-size:15px}
+.continuity .bsn .bubble,.continuity .bsn .mine,.continuity .bsn .compose,.b-lab{font-family:var(--font-body,'DM Sans Variable',sans-serif)}
+.continuity .bsn .quick>*,.b-lab button,.b-lab h2,.b-lab h3,.b-lab header{font-family:'Baloo 2 Variable',system-ui,sans-serif}
+.continuity .bsn .workspace nav button{font-weight:750}
+.continuity .bsn .footnote button:empty,.continuity .bsn .who span:empty{display:none}
+.continuity .bsn .footnote{gap:5px}.continuity .bsn .footnote button:last-child{font-size:11px;text-align:right}
+.continuity .bsn .ideas button{max-width:100%;flex-wrap:wrap}
+.continuity .bsn .habitat .actor{transition:filter .25s ease-out}
+.continuity .bsn .habitat .actor:hover{filter:drop-shadow(0 0 9px #fff486aa)}
+.b-lab .b-exit{position:static}
+.continuity .bsn .controls .pack:hover{color:#140d17;background:#ffb472}
+.continuity .bsn .chip:hover{color:#fffaed}
+.b-lab .b-paper{background-image:radial-gradient(#3e200a0c 1px,transparent 1px);background-size:6px 6px}
+.b-lab .b-stamp{padding:7px 14px}
+.b-lab progress{display:block}
+@media(max-width:390px){.continuity .bsn .workspace nav button{font-size:12px}.continuity .bsn .mast .pack,.continuity .bsn .mast .lab-open{padding:2px 8px}}

@@ -1,7 +1,7 @@
 // Standalone opt-in. Only a generated, credential-free boot document and
 // immutable application scripts/styles. Never cache API, auth, or navigation responses.
 const CACHE='bison-shell-2026-12-v3'
-const staticPath=p=>/^\/assets\/[\w.-]+-[\w-]{6,}\.(css|m?js)$/.test(p)
+const staticPath=p=>/^\/assets\/[\w.-]+-[\w-]{6,}\.(css|m?js|woff2)$/.test(p)
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('message',event=>{
