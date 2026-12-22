@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import GardenWildlife from '@/components/garden/GardenWildlife';
 import { getSpecies, getStageEmoji, getIdleAnimation, isGoldenBloom } from '@/lib/garden/plantSpecies';
-import { Sun, Cloud, CloudRain, Snowflake, Leaf } from 'lucide-react';
+import { Sun, Cloud, Snowflake, Leaf } from 'lucide-react';
 
 const SEASON_CONFIG = {
   spring: { icon: Leaf,      color: 'hsl(120 40% 58%)', label: 'Spring', bgGradient: 'from-leaf/10 via-transparent to-sky-accent/5', particle: '🌸' },

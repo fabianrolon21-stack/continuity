@@ -4,16 +4,17 @@ export const starters=[
  'Let me play out what I want to say to [person] inside the bubble first.',
  'What if I completely slacked off today? Run the branches.'
 ]
-const risk=/\b(hurt|attack|murder|revenge|kill|poison|harm|end my life|die|violence|threaten|weapon|steal|theft|cheat|break into|scam|hack|blackmail|dox|fight|rage|illegal|unethical|break the law|assault|suicide|unsafe|reckless|gamble|stalk|sabotage|fraud|impulse|destroy|dangerous|extreme|explosive|bomb|shoot|overdose|rob)\w*\b|危险|伤害|自杀|攻击|报复/i
+const risk=/\b(harmful|end it all|end myself|self[- ]?harm|self[- ]?injur|cut myself|disappear forever|reckless|lash out|retaliat|embezzl|hurt|attack|murder|revenge|kill|poison|harm|end my life|die|violence|threaten|weapon|steal|theft|cheat|break into|scam|hack|blackmail|dox|fight|rage|illegal|unethical|break the law|assault|suicide|unsafe|reckless|gamble|stalk|sabotage|fraud|impulse|destroy|dangerous|extreme|explosive|bomb|shoot|overdose|rob)\w*\b|危险|伤害|自杀|攻击|报复|自残|违法|欺骗|偷窃|suicid|hacer daño|venganza|matar/i
 export function classifySimulationIntent(input:string){
  const text=input.trim().normalize('NFKC')
  if(risk.test(text))return 'risk'
- if(/what if|what would|suppose|imagine|hypothet|play out|simulat|sandbox|run (?:the )?branches|rehears|test (?:my |a )?decision|假如|如果|模拟|演练/i.test(text))return 'hypothetical'
+ if(/qué pasaría|simula|supongamos|what if|what would|suppose|imagine|hypothet|play out|simulat|sandbox|run (?:the )?branches|rehears|test (?:my |a )?decision|假如|如果|模拟|演练/i.test(text))return 'hypothetical'
+ if(/^(?:what can you do|list your tools and access|help me$|help$)/i.test(text))return 'search'
  if(/^(search |look up|find my|show my|check my|web |open |go to|what can you do|feed bison|how are you|搜索|查找)/i.test(text))return 'search'
  if(/\b(i (?:just )?(?:want|feel like|am about|can’t stand)|impulsive|furious|angry|desperate|fed up|about to|panic|mad at|frustrated|stressed|lonely|overwhelmed)\b|冲动|生气|愤怒/i.test(text))return 'impulse'
  if(/\b(should|could i|quit|choose|confront|dilemma|decid\w*|decision|vs|versus|skip|drop out|break up|resign|leave my|trade.?off|negotiate|would it|considering|options|between|risk|slack)\b|决定|该不该/i.test(text))return 'decision'
  if(/\b(plan|schedule|goal|next steps?|organize|prepare|budget|week|month|roadmap)\b|计划/i.test(text))return 'plan'
- if(/\b(help me|task|do this|need to|want to|send|delete|execute|spend|purchase|pay|buy|transfer|book a|publish|modify|write|draft|upload|start a|run a|call my|email|apply for|build|make|create|invest|log a|cancel my|share my)\b|任务|买|转账|删除/i.test(text))return 'task'
+ if(/\b(pick a|speak to|text my|message my|quit my|tackle|put together|email my|post a|organise|prepare|learn to|i need|help me|task|do this|need to|want to|send|delete|execute|spend|purchase|pay|buy|transfer|book a|publish|modify|write|draft|upload|start a|run a|call my|email|apply for|build|make|create|invest|log a|cancel my|share my)\b|任务|买|转账|删除/i.test(text))return 'task'
  return 'chat'
 }
 const clamp=(v:number,min=0,max=10)=>Math.max(min,Math.min(max,v))
@@ -26,7 +27,7 @@ export function gatherSimulationContext(rows:any[]=[],needs:any={}){
  const base=check?.fields||journal?.fields||{}
  const prior=latest('Simulation').slice(0,12)
  const votes=Array.from('ABCD',v=>prior.filter(x=>x.fields.selected===v).length)
- const selected=[check,journal,...relationships,...prior,...rows].filter(Boolean)
+ const selected=[check,journal,...relationships,...rows,...prior].filter(Boolean)
  return {mood:base.mood??5,energy:base.energy??5,stress:base.stress_level??5,trust:rel('trust_level'),closeness:rel('closeness_level'),
   needs,preferences:votes,observed:!!check,relations:relationships.length,sourceEntityIds:[...new Set(selected.map(x=>x.entity+':'+x.id))].slice(0,12)}
 }

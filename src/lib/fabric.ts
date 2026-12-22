@@ -1,3 +1,9 @@
+import {calculatePriorityWeights} from './bison/decisionSimulator'
+import {newSimulation,runTicks,worldSummary} from './bison/simulation/simulationEngine'
+import {simulatePolicy} from './bison/policy/policySimulator'
+import {defaultAssumptions} from './bison/policy/assumptions'
+import {FRAMEWORKS} from './bison/policy/frameworks'
+import {getCachedFaceState} from './bison/face/faceEngine'
 import {freeResourceBroker,computeBroker} from './freeResourceBroker'
 import {base44} from '@/api/base44Client'
 import {readCached} from '@/lib/bison/privacy/firewallPolicy'
@@ -11,6 +17,7 @@ import {eventBus} from './deviceTwin'
 import {inBubble,requireOutside} from './containment'
 import {PackageRuntime} from './packageRuntime'
 import GraphWorker from './graph.worker.ts?worker&inline'
+export const eligibleCount=Object.keys(ENTITY_REGISTRY).filter(key=>readable(key)).length
 export const entityCount=Object.keys(ENTITY_REGISTRY).length
 let db:Promise<IDBDatabase>|undefined
 export async function disk(uid:string,store:string,data?:any):Promise<any>{
@@ -60,6 +67,7 @@ function ask(action:string,input:any):Promise<any>{
   worker!.postMessage({id,action,input})
  })
 }
+export let lastSearchMs=0
 let dirty=true
 function rebuild(){
  if(!dirty)return
@@ -73,6 +81,7 @@ function rebuild(){
   for(const [k,v] of data)if(v.entity===name)data.delete(k)
   list.forEach(x=>add(project(name,x,owner)))
  }
+ for(const [i,event] of activity.entries())add({id:'event'+i,entity:'LocalActivity',at:new Date(event.at).toISOString(),fields:{label:event.label}})
  for(const m of mirrorRows(owner))add({id:m.decisionId||m.timestamp,entity:'Mirror',at:new Date(m.timestamp||0).toISOString(),fields:{reflection:m.note||m.chosenAction,outcome:m.actualOutcome}})
  for(const [entity,items] of [['Simulation',saved],['DreamReport',reports],['Artifact',artifacts]] as const)
   items.forEach(item=>add(project(entity,{...item,created_by_id:owner,created_date:item.createdAt},owner)))
@@ -94,7 +103,21 @@ export function omniRead(entity:string,id?:string,filter:Record<string,unknown>=
 export function bisonSimulate(q:string,matches:any[],constraints:any={},focus?:any){
  rebuild()
  const context=[...new Map([...(focus?[focus]:[]),...matches.filter(x=>x.entity!=='Package'),...rows.filter(x=>['Relationship','JournalEntry','CheckIn','Simulation'].includes(x.entity))].map(x=>[x.entity+':'+x.id,x])).values()]
- return omniSimulate(q,context,constraints)
+ const sim=omniSimulate(q,context,constraints)
+ const weights=calculatePriorityWeights({stressLevel:sim.basis.stress,energy:sim.basis.energy})
+ const policy=/drug policy|decriminali[sz]ation|regulation of substances|public health policy/i.test(q)
+ const world=/simulation world|world sim|community|neighborhood|town|society|village/i.test(q)
+ let comparison=null
+ if(sim.topic!=='risk'&&world){
+  const {world:copy}=runTicks(newSimulation('bubble:'+q.slice(0,160)),12)
+  const m=worldSummary(copy)
+  comparison='World model · '+m.tick+' ticks, '+m.agents+' simulated people, mean trust '+m.avgTrust+'. This copy has its own starting conditions.'
+ }else if(sim.topic!=='risk'&&policy){
+  const a=defaultAssumptions(),f=FRAMEWORKS.find(x=>q.toLowerCase().includes(x.label.toLowerCase()))||FRAMEWORKS[0]
+  const r=simulatePolicy(f.id,a)
+  comparison='Policy model · '+f.label+' · '+r.results.length+' estimates on default assumptions. '+r.results.slice(0,2).map(x=>x.label+' '+x.expected+x.unit+' ('+x.confidence+')').join(' · ')+'. Illustrative, for comparison only.'
+ }
+ return {...sim,comparison,weights}
 }
 export async function saveSimulation(sim:any){
  if(sim?.is_sandbox!==true||sim.trialsRun!==600)throw Error('Expected sandbox result')
@@ -120,7 +143,7 @@ export async function refreshLocal(remember:boolean){
  return activity[0].label
 }
 export function forgetMirror(){scope=[];dirty=true;checked=0;return disk(owner,'mirror',null)}
-export async function artifactsChanged(){const id=owner;const data=await readLocal(owner,'Artifact');if(id===owner){artifacts=data;dirty=true}}
+export async function artifactsChanged(){const id=owner;const data=await readLocal(owner,'Artifact');if(id===owner){artifacts=data;dirty=true;rebuild()}}
 let dreaming=false
 export async function bisonDeepSleep(durationMode='long'){
  requireOutside()
@@ -135,6 +158,8 @@ export async function bisonDeepSleep(durationMode='long'){
   reports=[report,...reports].slice(0,20);dirty=true
   report.persisted=await disk(owner,'DreamReport',reports).then(()=>true,()=>false)
   if(v===version&&!inBubble()){
+   await disk(owner,'BisonState',{summary:report.summary,reportId:report.id,createdAt:report.createdAt,phase:getCachedFaceState()?.phase||1,xp:getCachedFaceState()?.growthPoints||0}).catch(()=>{})
+   if(v!==version||inBubble())return report
    await disk(owner,'InsightGem',report.patterns.map((observed_connection:string)=>({observed_connection,report:report.id}))).catch(()=>{})
    note('Deep Sleep · '+report.summary)
    window.dispatchEvent(new CustomEvent('bison:wake',{detail:report}))
@@ -168,14 +193,14 @@ export class OfflineOutbox{
  }
  replay(){
   const id=owner
-  if(!readyForSync()||account?.automation_disabled||document.hidden)return
+  if(!readyForSync()||account?.autonomy_enabled===false||account?.automation_disabled||document.hidden)return
   return withQueue(id,async()=>this.drain(id,await this.list(id),''))
  }
  async drain(id:string,items:any[],target:string){
   const ok=()=>id===owner&&readyForSync()
   if(items.length&&ok()){
    const live=await base44.auth.me().catch(()=>null)
-   if(!live||live.id!==id||live.incident_mode||live.force_local||live.privacy_policy?.lockdown)return 'Queued · sync paused'
+   if(!live||live.id!==id||(!target&&(live.automation_disabled||live.autonomy_enabled===false))||live.incident_mode||live.force_local||live.privacy_policy?.lockdown)return 'Queued · sync paused'
   }
   for(const item of [...items].slice(0,12)){
    if(!ok())break
@@ -203,7 +228,7 @@ export function connectFabric(user:any){
  const v=++version
  const id=owner
  eventBus.open(id)
- try{worker=new GraphWorker();worker.onmessage=({data})=>pending.get(data.id)?.(data.value);worker.onerror=terminate}catch{}
+ try{worker=new GraphWorker();worker.onmessage=({data})=>{if(data.action==='search')lastSearchMs=data.lastMs;pending.get(data.id)?.(data.value)};worker.onerror=terminate}catch{}
  dirty=true;rebuild()
  if(id)void Promise.all(['mirror','Simulation','DreamReport','Artifact'].map(s=>readLocal(id,s))).then(([m,s,r,a])=>{
   if(v!==version)return
@@ -215,7 +240,7 @@ export function connectFabric(user:any){
  let last=Date.now(),next=Date.now()
  const touch=()=>{last=Date.now()}
  const idle=()=>{try{
-  if(!id||inBubble()||document.hidden||user.automation_disabled||Date.now()-last<120000||Date.now()<next||localStorage.getItem('sleep.'+id)!=='on')return
+  if(!id||inBubble()||document.hidden||user.autonomy_enabled===false||user.automation_disabled||Date.now()-last<120000||Date.now()<next||localStorage.getItem('sleep.'+id)!=='on')return
   next=Date.now()+6*3600000
   if(Date.now()-Date.parse(reports[0]?.createdAt)<6*3600000)return
   void computeBroker.acquire('local-device','compression').then(g=>{if(g.allowed&&v===version&&!inBubble())return bisonDeepSleep('short')}).catch(()=>{})

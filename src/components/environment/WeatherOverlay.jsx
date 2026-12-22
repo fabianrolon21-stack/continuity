@@ -7,7 +7,6 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { getPerformanceConfig } from '@/lib/world/performanceModes';
 
 const PARTICLE_COUNTS = { high: 60, balanced: 35, battery_saver: 12, minimal: 0 };
 

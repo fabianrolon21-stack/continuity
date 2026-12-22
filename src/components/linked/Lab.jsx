@@ -8,7 +8,7 @@ import {starters,classifySimulationIntent} from '@/lib/simulationEngine'
 import {LoopGovernor} from '@/lib/orchestration'
 import {PackageRuntime} from '@/lib/packageRuntime'
 import {enterSandbox,inBubble,exitSandbox} from '@/lib/containment'
-import {bisonSimulate,omniSearch,focusOn,takeFocus,facts,refreshLocal,bisonDeepSleep,entityCount,saveSimulation,outbox,activity,note,countUse,bisonExecutePlan} from '@/lib/fabric'
+import {bisonSimulate,omniSearch,focusOn,takeFocus,facts,refreshLocal,bisonDeepSleep,eligibleCount,entityCount,saveSimulation,outbox,activity,note,countUse,bisonExecutePlan} from '@/lib/fabric'
 import {ownedRows} from '@/lib/bison/link/records'
 import {Mascot} from './Companion'
 import ToolkitSheet from '@/components/bison/ToolkitSheet'
@@ -29,19 +29,21 @@ export function Sheet({title,close,children}){
  <section>{children}</section></dialog>,document.body)
 }
 const mapping={
- JournalEntry:['Reflect in Journal','journal'],SavedMemory:['Save to Memories','archives'],DecisionSimulation:['Log Decision','decisions'],MemoryArchive:['Archive','archives'],GardenPlant:['Plant a seed','garden'],Simulation:['Save simulation to account','simulation'],DreamReport:['Save report to account','insights']
+ CheckIn:['New check-in','checkin'],JournalEntry:['Reflect in Journal','journal'],SavedMemory:['Save to Memories','archives'],DecisionSimulation:['Log Decision','decisions'],MemoryArchive:['Archive','archives'],GardenPlant:['Plant a seed','garden'],Simulation:['Save simulation to account','simulation'],DreamReport:['Save report to account','insights']
 }
 function prepare(entity,result,branch){
  const step=result.recommendedSafeMicroStep||result.proposals[0]
  const text=(branch?'Sandbox · Branch '+branch.id+' · '+branch.label:'Morning Report')+'\n'+step
- const {id,basis,topic,persisted,...rest}=result
+ const rest=Object.fromEntries(Object.entries(result).filter(([k])=>!['id','basis','topic','persisted','weights','comparison'].includes(k)))
+ const id=result.id
  const payload=({
+  CheckIn:{date:new Date().toLocaleDateString('sv-SE')},
   JournalEntry:{title:'A small next step',date:new Date().toLocaleDateString('sv-SE'),content:'☐ '+text},
   SavedMemory:{text,source:'Bison · '+id,epistemic_status:'PREDICTED',tags:['sandbox']},
   DecisionSimulation:{situation:text,recommended_action:step},
   MemoryArchive:{category:'intake',title:'Bison reflection',description:text},
   GardenPlant:{plant_type:'fern',growth_stage:'seed'},
-  Simulation:{...rest,selected:branch?.id,is_sandbox:true},
+  Simulation:{...rest,is_sandbox:true},
   DreamReport:rest
  })[entity]
  return {...bisonExecutePlan([{entity,payload}])[0],requestId:id+'_'+entity+'_'+(branch?.id||'report')}
@@ -52,7 +54,7 @@ function Delta({name,value}){
  return <div className="b-delta"><span>{name==='growthXp'?'XP':name}</span><b>{value>0&&!abs?'+':''}{Number(value.toFixed(1))}</b>
  <i><i style={{width:f+'%',background:abs?'#ff995d':value<0?'#ffa8ba':'#94f17a'}}/></i></div>
 }
-function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urgency,setUrgency}){
+function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urgency,setUrgency,pick,picked}){
  const b=result.branches[choice],cs=council?PackageRuntime.run(39,{result}):null
  const [narrative,setNarrative]=useState('')
  useEffect(()=>{
@@ -74,7 +76,7 @@ function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urg
  <div className="b-stamp">🫧 SANDBOXED — NOT REAL</div>
  <div className="b-row"><Mascot size={50}/><p>Alright — let’s run that inside the sandbox bubble instead of real life.</p></div>
  <h2>{result.scenario}</h2>
- <p>{result.summary}</p>
+ <p>{result.summary}</p>{result.comparison&&<article>{result.comparison}</article>}
  <nav className="b-branches">{result.branches.map((v,i)=><button key={v.id} aria-label={'Branch '+v.id} aria-pressed={choice===i} onClick={()=>select(i)}>{v.id}<small>{(v.probability*100).toFixed(1)}%</small></button>)}</nav>
  <article key={result.id+b.id} className="b-paper">
  <small className="b-pill">{b.bisonReaction}</small><h2>{b.id} · {b.label}</h2>
@@ -84,8 +86,10 @@ function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urg
  {narrative&&<p><b>Day 1</b> {b.horizon.day1}</p>}<p><b>Week 1</b> {b.horizon.week1}</p><p><b>Month 1</b> {b.horizon.month1}</p>
  </article>
  <div className="b-actions"><button onClick={()=>select((choice+1)%4)}>Try another branch</button><button onClick={replay}><RotateCcw size={15}/>Replay</button></div>
+ <button aria-pressed={picked===b.id} onClick={()=>pick(picked===b.id?'':b.id)}>{picked===b.id?'✓ Preferred path · '+picked:'Mark '+b.id+' as my preference'}</button>
  <details><summary>Assumptions · {result.sourceEntityIds.length} context links</summary>
  <p>{result.basis.observed?'Latest check-in':'Journal or neutral defaults'} · mood {result.basis.mood} · energy {result.basis.energy} · stress {result.basis.stress} · trust {result.basis.trust} · closeness {result.basis.closeness} · {result.basis.relations} relationships</p>
+ <p>Decision Board · time weight {result.weights?.time} · resources {result.weights?.resources} · emotional impact {result.weights?.emotional_impact}</p>
  <small>{result.sourceEntityIds.join(' • ')||'No matched records. Neutral values apply.'}</small>
  <label>Urgency · {urgency}/10<input type="range" min="0" max="10" value={urgency} onChange={e=>setUrgency(+e.target.value)}/></label><button onClick={replay}>Rerun with these settings</button></details>
  <button onClick={()=>setCouncil(!council)} aria-pressed={council}>Council Mode · {council?'On':'Off'}</button>
@@ -111,7 +115,7 @@ function Morning({report,apply,feed,pin}){
 export function useLab({say,move,open,setInput,stats,busy,toast,record}){
  const {user}=useAuth(),loc=useLocation(),go=useNavigate()
  const [panel,show]=useState(''),[result,setResult]=useState(null),[report,wake]=useState(null),[draft,setDraft]=useState(null)
- const [choice,select]=useState(0),[council,setCouncil]=useState(false),[status,setStatus]=useState(''),[line,setLine]=useState(''),[urgency,setUrgency]=useState(5)
+ const [choice,select]=useState(0),[picked,pick]=useState(''),[council,setCouncil]=useState(false),[status,setStatus]=useState(''),[line,setLine]=useState(''),[urgency,setUrgency]=useState(5)
  const [toolkit,showKit]=useState(false),[history,setHistory]=useState([]),[cloud,setCloud]=useState(null)
  const lease=useRef(''),turn=useRef(0),last=useRef(null),lock=useRef(false),visited=useRef('')
  const alive=useRef(true)
@@ -124,12 +128,12 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
  function leave(entity){
   if(lock.current)return
   const branch=result?.branches[choice]
-  if(result&&branch)void saveSimulation({...result,selected:branch.id})
+  if(result&&picked)void saveSimulation({...result,selected:picked})
   close()
   countUse('simulation')
   record('Bubble closed · '+(branch?.id||''),[18,21,32,38,...council?[39]:[]])
   if(entity==='feed'||entity==='play'){move(entity==='feed'?'apple':'ball');return}
-  if(entity&&mapping[entity]){setDraft(prepare(entity,result,branch));show('Review save');return}
+  if(entity&&mapping[entity]){setDraft(prepare(entity,{...result,selected:picked},branch));show('Review save');return}
   say('稳住 · Back in the valley. Nothing was sent.','Bison','bot','',{})
  }
  async function approve(e){
@@ -157,11 +161,11 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
    if(!lease.current)lease.current=enterSandbox()
    setStatus('Searching the local index…');setResult(null);show('🫧 SANDBOX BUBBLE ACTIVE')
    last.current={raw,focus}
-   if(!replay){select(0);setCloud(null);setUrgency(5)}
+   if(!replay){select(0);pick('');setCloud(null);setUrgency(5)}
   }
   try{
    gov.nextStep()
-   setLine('Searching '+entityCount+' registered sources…')
+   setLine('Searching the local index · '+eligibleCount+' eligible sources…')
    const matches=await gov.run(()=>omniSearch(raw,intent))
    if(!current())return true
    gov.nextStep()
@@ -227,9 +231,9 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
  <button disabled={!!busy} onClick={()=>report?show('Morning Report'):sleep()}><CloudMoon size={15}/>{report?'Morning Report':'Deep Sleep'}</button></>
  const node=<><ToolkitSheet open={toolkit} onClose={()=>showKit(false)}/>
  {panel&&<Sheet title={panel} close={()=>active&&result?leave():close()}>
- {active&&result?<Bubble {...{result,choice,select,council,setCouncil,leave,status,urgency,setUrgency}} replay={()=>route(last.current.raw,true,last.current.focus,true)}/>:
+ {active&&result?<Bubble {...{result,choice,select,council,setCouncil,leave,status,urgency,setUrgency,pick,picked}} replay={()=>route(last.current.raw,true,last.current.focus,true)}/>:
  panel==='Simulation & Action Lab'?<>
- <div className="b-row"><Mascot size={50}/><p><b>{summary.count} records on hand</b><br/>{summary.loaded} populated sources · {entityCount} schema entries</p></div>
+ <div className="b-row"><Mascot size={50}/><p><b>{summary.count} records on hand</b><br/>{summary.loaded} populated sources · {eligibleCount} eligible · {entityCount} schema entries</p></div>
  <div className="b-actions">
  <button className="b-primary" onClick={()=>start('Simulate today')}>Simulate today</button><button onClick={()=>{close();setInput('What if I ')}}>What if I…?</button>
  <button onClick={()=>{close();setInput('Should I ')}}>Test a decision</button><button onClick={()=>{close();setInput('Imagine ')}}>Run hypothetical</button>
@@ -246,11 +250,14 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
   if(!permits(readCached(),'external_ai')||user?.force_local||user?.incident_mode){setStatus('External AI locked. Review Privacy.');return}
   try{const {data}=await base44.functions.invoke('bisonCouncil',{question:result.topic,approved:true});if(!inBubble())setCloud(data)}catch{setStatus('Online council unavailable.')}
  }}>Approve once</button>{cloud?.voices?.map(v=><p key={v.role}>{v.role} · {v.text}</p>)}{cloud?.mode==='rules'&&<p>{cloud.consensus}</p>}</details>}
+ <details><summary>Search tips</summary><p>Try “search my reflections”, “search the mirror”, or “search all” followed by a phrase. For a toy world try “simulate my town”. For a policy comparison try “simulate public health policy”.</p></details>
  {summary.saved.length>0&&<details><summary>Sandbox history · {summary.saved.length}</summary>{summary.saved.slice(0,10).map(r=><button key={r.id} onClick={()=>start(r.intent==='risk'?'Simulate a risky impulse':r.scenario)}>{r.selected||'–'} · {r.summary}</button>)}</details>}
  {summary.reports.map(r=><button key={r.id} onClick={()=>{wake(r);show('Morning Report')}}>{r.summary}</button>)}
  </>:panel==='Morning Report'&&report?<Morning report={report} feed={()=>{close();move('apple')}} pin={()=>{try{localStorage.setItem('bison.pin.'+user.id,JSON.stringify({title:report.proposals[0],to:'/bison?lab=1'}));close();go('/for-you')}catch{toast('Could not pin')}}} apply={entity=>{setDraft(prepare(entity,report));show('Review save')}}/>:
- panel==='Review save'&&draft?<><h2>{mapping[draft.entity][0]}</h2><p>One new {draft.entity} record in your Base44 account. If offline, it will wait on this device for reconnect.</p><pre>{JSON.stringify(draft.payload,null,2)}</pre>
- <button className="b-primary" onClick={approve}><ShieldCheck size={18}/>Approve & save</button><button onClick={close}>Cancel</button><p>{status}</p></>:
+ panel==='Review save'&&draft?<><h2>{mapping[draft.entity][0]}</h2><p>One new {draft.entity} record in your Base44 account. If offline, it will wait on this device for reconnect.</p>{draft.entity==='CheckIn'&&['mood','energy','stress_level'].map(key=><label key={key}>{key.replace('_',' ')} · enter your actual rating (1–10)<input type="number" min="1" max="10" value={draft.payload[key]??''} onChange={e=>{const n=Number(e.target.value);setDraft({...draft,payload:{...draft.payload,[key]:Number.isInteger(n)&&n>0&&n<=10?n:undefined}})}}/></label>)}
+ {draft.entity==='JournalEntry'&&<label>Review your note<textarea rows={4} maxLength={1200} value={draft.payload.content} onChange={e=>setDraft({...draft,payload:{...draft.payload,content:e.target.value}})}/></label>}
+ <pre>{JSON.stringify(draft.payload,null,2)}</pre>
+ <button className="b-primary" disabled={(draft.entity==='CheckIn'&&!['mood','energy','stress_level'].every(k=>draft.payload[k]))||(draft.entity==='JournalEntry'&&!draft.payload.content.trim())} onClick={approve}><ShieldCheck size={18}/>Approve & save</button><button onClick={close}>Cancel</button><p>{status}</p></>:
  panel==='Chat history'?<>{history.length?history.map(h=><article key={h.id}><b>{h.role}</b><p>{h.text}</p></article>):<p>No saved conversations.</p>}</>:
  <><Mascot busy/><p role="status">{status}</p>{panel==='Paused'&&<button onClick={()=>route(last.current.raw,false,last.current.focus)}>Retry</button>}</>}
  </Sheet>}</>

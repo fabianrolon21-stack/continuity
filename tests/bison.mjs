@@ -7,10 +7,12 @@ import {readdirSync} from 'node:fs'
 
 const tables=readdirSync('base44/entities').filter(f=>f.endsWith('.jsonc')).map(f=>f.replace('.jsonc',''))
 assert.deepEqual(tables.sort(),Object.keys(ENTITY_REGISTRY).sort())
-for(const blocked of ['SecretEntry','User','CommunicationFingerprint','PrivateThought','OutboxItem','not_a_table','constructor','__proto__','AuditLog'])assert.equal(readable(blocked),false)
+for(const blocked of ['SecretEntry','User','CommunicationFingerprint','PrivateThought','TokenTransaction','not_a_table','constructor','__proto__','AuditLog'])assert.equal(readable(blocked),false)
 const identity={id:'a',created_by_id:'user-a',content:'example',token:'never',title:'test'}
 assert.equal(project('JournalEntry',identity,'user-b'),null)
 assert.deepEqual(project('JournalEntry',identity,'user-a').fields,{title:'test',content:'example'})
+assert.equal(tables.filter(n=>readable(n)).length,49)
+assert.equal(project('CommunicationCorpus',{...identity,consent_verified:false},'user-a'),null)
 assert.equal(project('SavedMemory',{...identity,permission_scope:'TEMPORARY'},'user-a'),null)
 console.log('Registry',tables.length,'eligible',tables.filter(n=>readable(n)).length,'owner, role and field checks passed')
 

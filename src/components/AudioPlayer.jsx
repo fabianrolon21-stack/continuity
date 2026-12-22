@@ -7,7 +7,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { audioEngine, TRACKS } from '@/lib/ambiance/audioEngine';
-import { Play, Pause, Volume2, VolumeX, Music } from 'lucide-react';
+import { Play, Pause, Music } from 'lucide-react';
 import { ambientAudioEngine } from '@/lib/environment/ambientAudioEngine';
 import AmbientSoundMixer from '@/components/audio/AmbientSoundMixer';
 

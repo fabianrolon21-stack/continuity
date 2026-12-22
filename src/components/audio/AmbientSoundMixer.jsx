@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════
 
 import { Cloud } from 'lucide-react';
-import { ambientAudioEngine, AMBIENT_SOUNDS } from '@/lib/environment/ambientAudioEngine';
+import { AMBIENT_SOUNDS } from '@/lib/environment/ambientAudioEngine';
 
 const CATEGORY_LABELS = {
   nature: 'Nature',

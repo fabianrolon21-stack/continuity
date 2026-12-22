@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { computeCorrelations, describeCorrelation, METRIC_LABELS } from '@/lib/bison/wellbeing/correlationEngine';
+import { computeCorrelations, describeCorrelation } from '@/lib/bison/wellbeing/correlationEngine';
 import { EmptyState } from '@/components/MicroAnimations';
 import { Loader2, GitCompare, ArrowRight, Clock } from 'lucide-react';
 

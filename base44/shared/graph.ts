@@ -27,17 +27,21 @@ export function compileGraph(rows:any[]){
   linked.filter(j=>docs[j].entity!==d.entity).slice(-3).forEach(j=>edge(i,j))
   dates.set(day,[...linked.slice(-7),i])
  })
+ const idf=(t:string)=>1+Math.log((1+docs.length)/(1+(df.get(t)||0)))
+ const lengths=docs.map(d=>Math.sqrt([...d.freq].reduce((total,[t,f])=>total+((1+Math.log(f))*idf(t))**2,0))||1)
  return (query:string,intent='general',limit=12,now=Date.now())=>{
   const terms=[...new Set(tokenize(query))].slice(0,18),score=new Float64Array(docs.length),hops=new Uint8Array(docs.length)
+  const norm=Math.sqrt(terms.reduce((t,w)=>t+idf(w)**2,0))||1
   docs.forEach((d,i)=>{
-   let rank=0
+   let rank=0,similarity=0
    for(const w of terms){
     const count=d.freq.get(w)
+    if(count)similarity+=(1+Math.log(count))*idf(w)**2
     if(count)rank+=Math.log(1+(docs.length-(df.get(w)||0)+.5)/((df.get(w)||0)+.5))*count*2.2/(count+1.2*(.25+.75*d.length/avg))
    }
    if(rank||!terms.length){
     const age=Math.max(0,now-(Date.parse(d.at)||0))/86400000
-    score[i]=(rank+0.3/(1+age/20)+.05)*(ENTITY_REGISTRY[d.entity]?.weight||1)*
+    score[i]=(rank+similarity/(norm*lengths[i])+0.3/(1+age/20)+.05)*(ENTITY_REGISTRY[d.entity]?.weight||1)*
       (intent==='decision'&&/CheckIn|Journal|Decision|Relationship/.test(d.entity)?1.35:1)
    }
   })

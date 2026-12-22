@@ -8,7 +8,7 @@
 
 import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
-import { ShoppingBag, Check, Lock, Cloud, Eye } from 'lucide-react';
+import { ShoppingBag, Lock } from 'lucide-react';
 import { ENVIRONMENTS } from '@/lib/environment/environmentDefinitions';
 
 export default function TokenShop() {

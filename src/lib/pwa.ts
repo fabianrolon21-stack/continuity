@@ -2,7 +2,7 @@ import {requireOutside} from './containment'
 export async function installShell(){
  requireOutside()
  if(!navigator.serviceWorker||!window.isSecureContext)throw Error('Open the secure standalone app first.')
- const files=[...document.querySelectorAll<HTMLScriptElement|HTMLLinkElement>('script[type=module][src],link[rel=stylesheet]')].map(n=>new URL('src' in n?n.src:n.href)).filter(u=>u.origin===location.origin&&u.pathname.startsWith('/assets/')).map(u=>u.pathname)
+ const files=Array.from(document.querySelectorAll<HTMLScriptElement|HTMLLinkElement>('script[type=module][src],link[rel=stylesheet]')).map(n=>new URL('src' in n?n.src:n.href)).filter(u=>u.origin===location.origin&&u.pathname.startsWith('/assets/')).map(u=>u.pathname)
  for(const entry of performance.getEntriesByType('resource')){
   const url=new URL(entry.name)
   if(url.origin===location.origin&&url.pathname.startsWith('/assets/')&&url.pathname.endsWith('.woff2'))files.push(url.pathname)

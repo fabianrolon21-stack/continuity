@@ -4,7 +4,7 @@ import {Link,useSearchParams} from 'react-router-dom'
 import {deviceTwin as twin,eventBus} from '@/lib/deviceTwin'
 import {ToolRegistry,example,pack,downloadArtifact,importFileAsText,runForgedToolInWorker,chooseFile} from '@/lib/toolForge'
 import {ingest,exportZip} from '@/lib/artifactVault'
-import {activity,outbox,readLocal,forgetMirror,facts,note,bisonDeepSleep,omniSearch,refreshLocal} from '@/lib/fabric'
+import {lastSearchMs,activity,outbox,readLocal,forgetMirror,facts,note,bisonDeepSleep,omniSearch,refreshLocal} from '@/lib/fabric'
 import {deadLetters} from '@/lib/orchestration'
 import {COMMONS_REGISTRY,jurisdictions} from '@/lib/commonsRegistry'
 import {computeBroker,freeResourceBroker as broker} from '@/lib/freeResourceBroker'
@@ -184,7 +184,7 @@ function Events({id}){
  <label>Check the graph<input value={q} onChange={e=>edit(e.target.value)}/></label>
  <button onClick={()=>run(async()=>{
  const t=performance.now();const results=await omniSearch(q);found(results)
- return results.length+' hits · '+(performance.now()-t).toFixed(1)+' ms'
+ return results.length+' hits · '+(performance.now()-t).toFixed(1)+' ms total · '+lastSearchMs.toFixed(2)+' ms worker search'
  })}>Search local index</button>
  {status}{hits.map(h=><small key={h.entity+h.id}>{h.entity} · {h.hops} hops · {h.summary}</small>)}
  <details><summary>Read-only app connector</summary><p>Use a source ID from the administrator’s allowlist. This fetches its public summary only.</p>

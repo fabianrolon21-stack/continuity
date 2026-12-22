@@ -103,7 +103,7 @@ export function buildToolkitContextString({ pathname = '/' } = {}) {
     `Current screen: ${pathname}${current ? ` (${current.label})` : ''}.`,
     'Registered tools and status:',
     ...lines,
-    'Rules: reads, creates and updates are allowed on these. A delete happens only after the user explicitly confirms it in this conversation. No external account is connected unless the registry says Ready.',
+    'Preview only in chat. Review changes in the app. Never execute deletion or external actions from a reply. Ready describes app features, not account consent.',
     'When asked what you can reach, list from this registry only, and say plainly what is not in it. Never imply access you do not have.',
   ].join('\n');
 }

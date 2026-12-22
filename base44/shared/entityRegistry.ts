@@ -49,15 +49,15 @@ const definitions:Record<string,string[]>={
   "date"
  ],
  "CommunicationCorpus": [
-  "",
+  "source_type is_analyzed",
   "text source_type"
  ],
  "CommunicationDraft": [
-  "",
+  "review_status",
   "context generated_text"
  ],
  "CommunicationFingerprint": [
-  "",
+  "sample_count",
   ""
  ],
  "CommunityProfile": [
@@ -65,11 +65,11 @@ const definitions:Record<string,string[]>={
   "display_name"
  ],
  "CommunityShareConsent": [
-  "",
+  "revoked",
   "trusted_account data_categories"
  ],
  "CommunitySharePackage": [
-  "",
+  "delivered",
   "trusted_account payload"
  ],
  "CompanionPresence": [
@@ -101,7 +101,7 @@ const definitions:Record<string,string[]>={
   "dimension"
  ],
  "ExternalRequestLog": [
-  "",
+  "channel status",
   "destination channel status"
  ],
  "GardenPlant": [
@@ -157,11 +157,11 @@ const definitions:Record<string,string[]>={
   "name"
  ],
  "RelationshipCommProfile": [
-  "",
+  "sample_count",
   "relationship_name relationship_category"
  ],
  "ResourceApproval": [
-  "",
+  "category status",
   "approval_id category status"
  ],
  "SavedMemory": [
@@ -221,7 +221,7 @@ const definitions:Record<string,string[]>={
   "summary"
  ],
  "ToolRegistry": [
-  "",
+  "name version enabled",
   "name"
  ],
  "TwinSnapshot": [
@@ -229,7 +229,7 @@ const definitions:Record<string,string[]>={
   "snapshotId"
  ],
  "OutboxItem": [
-  "",
+  "entity status",
   "requestId"
  ],
  "Artifact": [
@@ -250,6 +250,7 @@ export const ENTITY_REGISTRY=Object.fromEntries(Object.entries(definitions).map(
 export const readable=(name:string,admin=false)=>Object.hasOwn(ENTITY_REGISTRY,name)&&ENTITY_REGISTRY[name].searchableFields.length>0&&(!ENTITY_REGISTRY[name].admin||admin)
 export function project(name:string, row:any, id:string,admin=false){
  if(!id||row?.created_by_id!==id||!readable(name,admin))return null
+ if(name==='CommunicationCorpus'&&row.consent_verified!==true)return null
  if(name==='SavedMemory'&&['EXPLICIT_ONLY','SESSION','TEMPORARY'].includes(row.permission_scope))return null
  if(name==='InsightGem'&&['HIGHLY_SENSITIVE','SENSITIVE'].includes(row.sensitivity_level))return null
  const fields:any={}

@@ -5,9 +5,9 @@
 // check-in brighten. All tasteful, never distracting.
 // ═══════════════════════════════════════════════
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { emit, eventBus } from '@/lib/events/eventBus';
+import { eventBus } from '@/lib/events/eventBus';
 import { EVENT_TYPES } from '@/lib/events/eventTypes';
 
 export default function InteractionEffects({ reduceMotion = false }) {

@@ -7,7 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import { getThemeProperties } from '@/lib/environment/themeProperties';
-import { getTimePeriod, TIME_PERIODS } from '@/lib/ambiance/timeOfDay';
+import { getTimePeriod } from '@/lib/ambiance/timeOfDay';
 import { WEATHER_TYPES } from '@/lib/world/worldStateEngine';
 
 const WEATHER_TINTS = {

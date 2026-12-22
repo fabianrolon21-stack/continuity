@@ -6,7 +6,6 @@ import { computeWorldState } from '@/lib/world/worldStateEngine';
 import { getHabitat } from '@/lib/sanctuary/habitats';
 import { BEHAVIOR_NOTES, BEHAVIORS } from '@/lib/sanctuary/bisonBehavior';
 import { useBisonLife } from '@/hooks/useBisonLife';
-import { bisonSimulation } from '@/lib/bison/life/bisonSimulation';
 import BisonDebugOverlay from '@/components/sanctuary/BisonDebugOverlay';
 import { audioEngine } from '@/lib/ambiance/audioEngine';
 import { computeAudioMood } from '@/lib/ambiance/adaptiveAudio';

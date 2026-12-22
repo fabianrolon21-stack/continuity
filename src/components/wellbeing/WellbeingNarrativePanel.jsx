@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
-import { generateWellbeingNarrative, computeResilienceScore } from '@/lib/bison/wellbeing/narrativeEngine';
+import { generateWellbeingNarrative } from '@/lib/bison/wellbeing/narrativeEngine';
 import { generateForecast } from '@/lib/bison/wellbeing/forecastEngine';
 import { computeCorrelations } from '@/lib/bison/wellbeing/correlationEngine';
 import { computeEffectivenessScores } from '@/lib/bison/wellbeing/outcomeCalibrationEngine';
 import { EmptyState } from '@/components/MicroAnimations';
-import { Loader2, BookOpen, TrendingUp, TrendingDown, Minus, AlertTriangle, Target, Sparkles, Shield } from 'lucide-react';
+import { Loader2, BookOpen, TrendingUp, TrendingDown, AlertTriangle, Target, Sparkles, Shield } from 'lucide-react';
 
 const SECTION_ICONS = {
   overview: Shield,
