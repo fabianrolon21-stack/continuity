@@ -1,0 +1,41 @@
+{
+  "name": "ScaleSpec",
+  "type": "object",
+  "properties": {
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "windows": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "datasetId": {
+      "type": "string"
+    },
+    "budget": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "levels"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "name": "SealedPrediction",
+  "type": "object",
+  "properties": {
+    "decisionId": {
+      "type": "string"
+    },
+    "claim": {
+      "type": "string"
+    },
+    "probability": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "windowDays": {
+      "type": "number",
+      "enum": [
+        7,
+        30,
+        90
+      ]
+    },
+    "opensAt": {
+      "type": "number"
+    },
+    "revealedAt": {
+      "type": "number"
+    },
+    "userOutcome": {
+      "type": "object"
+    },
+    "score": {
+      "type": "object"
+    },
+    "hash": {
+      "type": "string"
+    },
+    "shadowHash": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "decisionId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

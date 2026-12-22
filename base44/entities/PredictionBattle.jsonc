@@ -1,0 +1,38 @@
+{
+  "name": "PredictionBattle",
+  "type": "object",
+  "properties": {
+    "sealedPredictionId": {
+      "type": "string"
+    },
+    "shadowPredictionId": {
+      "type": "string"
+    },
+    "revealedAt": {
+      "type": "number"
+    },
+    "outcome": {
+      "type": "string"
+    },
+    "brierDelta": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "sealedPredictionId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

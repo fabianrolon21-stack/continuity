@@ -1,0 +1,47 @@
+{
+  "name": "CandidateModel",
+  "type": "object",
+  "properties": {
+    "family": {
+      "type": "string"
+    },
+    "params": {
+      "type": "object"
+    },
+    "complexityBits": {
+      "type": "number"
+    },
+    "artifact": {
+      "type": "object"
+    },
+    "frozenAt": {
+      "type": "string"
+    },
+    "hash": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "datasetId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "family"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

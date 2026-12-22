@@ -1,0 +1,67 @@
+{
+  "name": "FrozenModel",
+  "type": "object",
+  "properties": {
+    "datasetId": {
+      "type": "string"
+    },
+    "family": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "artifact": {
+      "type": "object"
+    },
+    "frozenAt": {
+      "type": "string"
+    },
+    "hash": {
+      "type": "string"
+    },
+    "opts": {
+      "type": "object"
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "metric": {
+      "type": "string"
+    },
+    "alpha": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "hypotheses": {
+      "type": "number"
+    },
+    "minN": {
+      "type": "number"
+    },
+    "permutations": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "datasetId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

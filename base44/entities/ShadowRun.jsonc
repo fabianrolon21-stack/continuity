@@ -1,0 +1,53 @@
+{
+  "name": "ShadowRun",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string"
+    },
+    "threadId": {
+      "type": "string"
+    },
+    "userAction": {
+      "type": "string"
+    },
+    "shadowModelId": {
+      "type": "string"
+    },
+    "userModelId": {
+      "type": "string"
+    },
+    "divergence": {
+      "type": "number"
+    },
+    "verdict": {
+      "type": "string"
+    },
+    "infoGainBits": {
+      "type": "number"
+    },
+    "promotedToInsight": {
+      "type": "boolean"
+    },
+    "createdAt": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

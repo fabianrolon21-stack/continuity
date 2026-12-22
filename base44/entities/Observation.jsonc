@@ -1,0 +1,50 @@
+{
+  "name": "Observation",
+  "type": "object",
+  "properties": {
+    "order": {
+      "type": "number"
+    },
+    "t": {
+      "type": "number"
+    },
+    "source": {
+      "type": "string"
+    },
+    "channel": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "value": {
+      "type": "object"
+    },
+    "context": {
+      "type": "object"
+    },
+    "meta": {
+      "type": "object"
+    },
+    "provenanceHash": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "order"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

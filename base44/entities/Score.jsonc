@@ -1,0 +1,63 @@
+{
+  "name": "Score",
+  "type": "object",
+  "properties": {
+    "modelId": {
+      "type": "string"
+    },
+    "slice": {
+      "type": "string"
+    },
+    "metric": {
+      "type": "string"
+    },
+    "value": {
+      "type": "number"
+    },
+    "baselineValue": {
+      "type": "number"
+    },
+    "infoGainBits": {
+      "type": "number"
+    },
+    "n": {
+      "type": "number"
+    },
+    "permutationP": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "fdrQ": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "ci": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "brier": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "modelId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

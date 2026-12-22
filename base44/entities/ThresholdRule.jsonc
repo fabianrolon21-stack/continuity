@@ -1,0 +1,41 @@
+{
+  "name": "ThresholdRule",
+  "type": "object",
+  "properties": {
+    "condition": {
+      "type": "string"
+    },
+    "effect": {
+      "type": "string"
+    },
+    "evidenceModelId": {
+      "type": "string"
+    },
+    "active": {
+      "type": "boolean"
+    },
+    "hitCount": {
+      "type": "number"
+    },
+    "basis": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "condition"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

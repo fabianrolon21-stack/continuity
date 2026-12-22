@@ -1,0 +1,71 @@
+{
+  "name": "WallReport",
+  "type": "object",
+  "properties": {
+    "datasetId": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "string"
+    },
+    "survivingModelIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "chanceExplainedModelIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verdict": {
+      "type": "string"
+    },
+    "wallEstimate": {
+      "type": "object"
+    },
+    "curves": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "summary": {
+      "type": "string"
+    },
+    "scores": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "source": {
+      "type": "string"
+    },
+    "modelHash": {
+      "type": "string"
+    },
+    "drift": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "datasetId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

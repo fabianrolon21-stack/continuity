@@ -1,0 +1,41 @@
+{
+  "name": "Prediction",
+  "type": "object",
+  "properties": {
+    "modelId": {
+      "type": "string"
+    },
+    "targetObservationId": {
+      "type": "string"
+    },
+    "distribution": {
+      "type": "object"
+    },
+    "point": {
+      "type": "number"
+    },
+    "revealedAt": {
+      "type": "string"
+    },
+    "packetHash": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "modelId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

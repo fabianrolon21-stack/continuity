@@ -1,0 +1,53 @@
+{
+  "name": "ScalePoint",
+  "type": "object",
+  "properties": {
+    "sweepId": {
+      "type": "string"
+    },
+    "axis": {
+      "type": "string"
+    },
+    "dataN": {
+      "type": "number"
+    },
+    "computeUnits": {
+      "type": "number"
+    },
+    "complexityBits": {
+      "type": "number"
+    },
+    "infoGainBits": {
+      "type": "number"
+    },
+    "ci": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "deltaCI": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  },
+  "required": [
+    "sweepId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

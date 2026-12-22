@@ -1,0 +1,38 @@
+{
+  "name": "CalibrationPoint",
+  "type": "object",
+  "properties": {
+    "bucket": {
+      "type": "number"
+    },
+    "predicted": {
+      "type": "number"
+    },
+    "actual": {
+      "type": "number"
+    },
+    "n": {
+      "type": "number"
+    },
+    "decisionType": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "bucket"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

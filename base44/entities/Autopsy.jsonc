@@ -1,0 +1,50 @@
+{
+  "name": "Autopsy",
+  "type": "object",
+  "properties": {
+    "decisionId": {
+      "type": "string"
+    },
+    "openedAt": {
+      "type": "number"
+    },
+    "predictedOutcome": {
+      "type": "boolean"
+    },
+    "actualOutcome": {
+      "type": "boolean"
+    },
+    "processQuality": {
+      "type": "string"
+    },
+    "quadrant": {
+      "type": "string"
+    },
+    "lesson": {
+      "type": "string"
+    },
+    "savedToVault": {
+      "type": "boolean"
+    },
+    "createdBy": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "decisionId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

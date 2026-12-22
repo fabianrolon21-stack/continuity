@@ -1,0 +1,44 @@
+{
+  "name": "AgentExchange",
+  "type": "object",
+  "properties": {
+    "fromAgentId": {
+      "type": "string"
+    },
+    "toAgentId": {
+      "type": "string"
+    },
+    "threadId": {
+      "type": "string"
+    },
+    "payloadType": {
+      "type": "string"
+    },
+    "payloadHash": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "number"
+    },
+    "consent": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "fromAgentId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

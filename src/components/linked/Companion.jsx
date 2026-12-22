@@ -1,3 +1,4 @@
+import {bindSpine} from '@/lib/wall/state';
 import {deviceTwin} from '@/lib/deviceTwin';
 import {connectFabric} from '@/lib/fabric';
 import {seedPolicy} from '@/lib/bison/privacy/firewallPolicy';
@@ -52,11 +53,12 @@ export default function Companion({children}){
     seedPolicy(user?.privacy_policy);
     bindFace(user);bindMirror(user?.id || '');
     const disconnect=connectFabric(user);
+    const closeSpine=bindSpine(user?.id);
     const stopTick=deviceTwin.startTick(user?.id,()=>{const s=life.snapshot().stats;return [100-s.hunger,100-s.thirst,s.energy,s.affection,65]});
     const stop=attachWatch(user?.id);
     setReady(true);
     return ()=>{
-      stopTick();disconnect();stop();bindFace(null);bindMirror('');
+      stopTick();closeSpine();disconnect();stop();bindFace(null);bindMirror('');
       client.removeQueries({queryKey:['continuity-owned']});
       client.removeQueries({queryKey:['continuity-summary']});
     };

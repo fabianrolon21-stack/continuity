@@ -1,0 +1,59 @@
+{
+  "name": "Decision",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "threadId": {
+      "type": "string"
+    },
+    "stakes": {
+      "type": "string"
+    },
+    "madeAt": {
+      "type": "number"
+    },
+    "twinSnapshot": {
+      "type": "object"
+    },
+    "optionsConsidered": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rationale": {
+      "type": "string"
+    },
+    "sealedPredictionId": {
+      "type": "string"
+    },
+    "outcomeIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "type": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

@@ -1,5 +1,30 @@
 // Schema snapshot. New tables default to closed until their fields have been reviewed.
 const definitions:Record<string,string[]>={
+ // Device-only research and calibration records never enter agent search.
+ "Thread": ["","title"],
+ "Observation": ["","order"],
+ "Dataset": ["","source"],
+ "BaselineSpec": ["","kind"],
+ "ScaleSpec": ["","levels"],
+ "CandidateModel": ["","family"],
+ "FrozenModel": ["","datasetId"],
+ "Prediction": ["","modelId"],
+ "Score": ["","modelId"],
+ "ScalePoint": ["","sweepId"],
+ "WallReport": ["","datasetId"],
+ "Insight": ["","title"],
+ "Decision": ["","title"],
+ "SealedPrediction": ["","decisionId"],
+ "Autopsy": ["","decisionId"],
+ "ThresholdRule": ["","condition"],
+ "CalibrationPoint": ["","bucket"],
+ "ShadowSnapshot": ["","at"],
+ "ShadowTwin": ["","version"],
+ "ShadowRun": ["","kind"],
+ "AgentChannel": ["","kind"],
+ "AgentExchange": ["","fromAgentId"],
+ "PredictionBattle": ["","sealedPredictionId"],
+
  "AuditLog": [
   "action result",
   "timestamp action actor_role result"

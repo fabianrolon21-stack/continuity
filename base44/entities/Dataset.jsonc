@@ -1,0 +1,60 @@
+{
+  "name": "Dataset",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string"
+    },
+    "observationIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "trainEndIndex": {
+      "type": "number"
+    },
+    "embargo": {
+      "type": "number"
+    },
+    "holdoutIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "lockedAt": {
+      "type": "string"
+    },
+    "holdoutTouched": {
+      "type": "number",
+      "enum": [
+        0,
+        1
+      ]
+    },
+    "commitment": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "source"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

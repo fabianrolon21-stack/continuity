@@ -31,6 +31,21 @@
     },
     "bison_request_id": {
       "type": "string"
+    },
+    "energy": {
+      "type": "number"
+    },
+    "food": {
+      "type": "number"
+    },
+    "water": {
+      "type": "number"
+    },
+    "bond": {
+      "type": "number"
+    },
+    "clarity": {
+      "type": "number"
     }
   },
   "required": [
