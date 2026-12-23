@@ -1,3 +1,4 @@
+import ClarityBrief from '@/components/spine/ClarityBrief'
 import {emit} from '@/lib/sanctuary'
 import {requireCompute} from '@/lib/freeResourceBroker'
 import {creditError} from '@/lib/computeBudget'
@@ -103,9 +104,10 @@ function Bubble({result,choice,select,replay,council,setCouncil,leave,status,urg
  <p>Decision Board · time weight {result.weights?.time} · resources {result.weights?.resources} · emotional impact {result.weights?.emotional_impact}</p>
  <small>{result.sourceEntityIds.join(' • ')||'No matched records. Neutral values apply.'}</small>
  <label>Urgency · {urgency}/10<input type="range" min="0" max="10" value={urgency} onChange={e=>setUrgency(+e.target.value)}/></label><button onClick={replay}>Rerun with these settings</button></details>
- <button disabled={!snapshot().agents.council} onClick={()=>setCouncil(!council)} aria-pressed={council&&snapshot().agents.council}>Council Mode · {!snapshot().agents.council?'Locked':council?'On':'Off'}</button>
+ <button disabled={!snapshot().agents.council} onClick={()=>{if(!council)emit('council');setCouncil(!council)}} aria-pressed={council&&snapshot().agents.council}>Council Mode · {!snapshot().agents.council?'Locked':council?'On':'Off'}</button>
  {cs&&<article><h3>Five local perspectives</h3>{['consensus','forecast','dissent','archive','microStep'].map(k=><p key={k}>{cs[k]}</p>)}</article>}
  <article className="b-safe"><h3>Reality vs Sandbox</h3><p>Only the preview changed. Money, messages, files, code and web tools stay locked.</p><p>{result.recommendedSafeMicroStep}</p><small>{status}</small></article>
+ <ClarityBrief id={result.id} request={result.scenario} read={result.summary} simulation={result} leave={leave} council={()=>setCouncil(true)}/>
  <button disabled={!user?.id} onClick={()=>leave('verdict')}>Exit & save verdict to Vault</button>
  <button className="b-primary" onClick={()=>leave('JournalEntry')}>Promote to Real Plan</button>
  <div className="b-actions">{Object.entries(mapping).filter(([k])=>k!=='DreamReport').map(([k,v])=><button key={k} onClick={()=>leave(k)}>{v[0]}</button>)}
@@ -144,6 +146,7 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
   close()
   countUse('simulation')
   record('Bubble closed · '+(branch?.id||''),[18,21,32,38,...council?[39]:[]])
+  if(entity==='brief'){say(result.recommendedSafeMicroStep,'Bubble','bot','',{});go('/bison?decide=1');return}
   if(entity==='verdict'){
    if(user?.id)void rememberThread(result.scenario,'simulation',{simulationId:result.id,status:'closed',verdict:result.summary+' '+result.recommendedSafeMicroStep}).then(ok=>{if(ok)go('/vault')})
    return
@@ -271,7 +274,7 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
  <div className="b-actions">
  <button className="b-primary" onClick={()=>start('Simulate today')}>Simulate today</button><button onClick={()=>{close();setInput('What if I ')}}>What if I…?</button>
  <button onClick={()=>{close();setInput('Should I ')}}>Test a decision</button><button onClick={()=>{close();setInput('Imagine ')}}>Run hypothetical</button>
- <button disabled={!snapshot().agents.council} onClick={()=>setCouncil(!council)} aria-pressed={council&&snapshot().agents.council}>Council Mode · {!snapshot().agents.council?'Locked':council?'On':'Off'}</button>
+ <button disabled={!snapshot().agents.council} onClick={()=>{if(!council)emit('council');setCouncil(!council)}} aria-pressed={council&&snapshot().agents.council}>Council Mode · {!snapshot().agents.council?'Locked':council?'On':'Off'}</button>
  <button onClick={()=>{close();open('packages')}}>43 packages</button>
  <button onClick={()=>{close();showKit(true)}}>Open Toolkit</button><Link to="/lab">Brain Basement</Link>
  <button onClick={sleep}>Deep Sleep now</button><button onClick={async()=>{try{setHistory(await ownedRows(user?.id,'BisonMessage'));show('Chat history')}catch{setStatus('No chat history available.')}}}>Chat history</button>

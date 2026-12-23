@@ -46,6 +46,7 @@ export function bindSpine(owner:string,allowAuto=false){
  if(uid)void disk(uid,storage).then(row=>{
   if(v!==epoch)return
   data={...blank(),...row};ready=true;notify()
+  void collectOnce()
  }).catch(()=>{if(v===epoch)signal('Device storage unavailable. Nothing was overwritten.')})
  const refresh=async()=>{
   if(v!==epoch||!uid||inBubble()||!ready)return
@@ -67,6 +68,18 @@ export function bindSpine(owner:string,allowAuto=false){
    if(gate.allowed&&v===epoch&&data.autoCanary&&data.agents.shadow&&!document.hidden&&!resourceSteward.active)await resourceSteward.runSlice(signal=>run('canary',{kind:'periodic',signal}))
   }catch{/* Unsupported devices keep the manual control. */}
  }
+ const collectOnce=async()=>{
+  if(v!==epoch||!ready||!uid||inBubble()||!data.collectTwin||document.hidden||resourceSteward.paused||!allowAuto)return
+  const t=vitals(),day=new Date().toISOString().slice(0,10)
+  if(t.simulated||data.lastTwinDay===day||sourceRows('twin').length>=1024)return
+  await update(d=>{
+   if(!d.collectTwin||d.lastTwinDay===day)return
+   d.lastTwinDay=day;d.collectTwin--
+   d.observations.push({id:crypto.randomUUID(),source:'twin',order:sourceRows('twin',d).length,t:t.at,y:Number(t.energy>=40),x:{energy:t.energy,stress:t.stress,clarity:t.clarity,bond:t.bond}})
+  })
+  if(v===epoch)emit('collect',{total:1})
+ }
+ const timer=setInterval(collectOnce,60000)
  const day=()=>{
   if(v!==epoch||!ready||inBubble())return
   const due=calibration(data.predictions).due.length
@@ -78,7 +91,7 @@ export function bindSpine(owner:string,allowAuto=false){
  window.addEventListener('bison:day',day)
  const off=eventBus.on('mirror:change',()=>void refresh())
  window.addEventListener('focus',refresh);window.addEventListener('bison:wake',recover)
- return ()=>{epoch++;disconnect();unwatch();startBudget('',()=>0);uid='';window.removeEventListener('bison:day',day);off();window.removeEventListener('focus',refresh);window.removeEventListener('bison:wake',recover)}
+ return ()=>{epoch++;clearInterval(timer);disconnect();unwatch();startBudget('',()=>0);uid='';window.removeEventListener('bison:day',day);off();window.removeEventListener('focus',refresh);window.removeEventListener('bison:wake',recover)}
 }
 export function update(mutator:(x:any)=>void){
  const version=epoch,owner=uid

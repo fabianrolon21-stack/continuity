@@ -1,3 +1,5 @@
+import ClarityBrief,{QuickRead} from '@/components/spine/ClarityBrief'
+import {emit} from '@/lib/sanctuary'
 import {Glider} from '@/components/spine/Widgets'
 import {SealButton,Verdict} from '@/components/spine/Hindsight'
 import {useSpine,useTwin,rememberThread} from '@/lib/wall/state'
@@ -83,7 +85,7 @@ function Rollup({rows,z,cancel}){
 }
 export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  const {user}=useAuth();
- const lastQuery=useRef(null);
+ const lastQuery=useRef(null),turnRef=useRef(''),pairings=useRef(new Map());
  const [z,setZ]=useState(false),t=translate(z);
  const [miniCare,toggleCare]=useState(false);
  const {d:spine,ready:readySpine,uid}=useSpine(),lens=useTwin(),location=useLocation(),lastFocus=useRef('');
@@ -129,6 +131,12 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  const toast=label=>{setNotice(label);clearTimeout(snack.current);snack.current=setTimeout(()=>setNotice(""),3600)};
  const say=(text,via="Bison",sender="bot",link="",privateResult=null)=>{
   const m={text:clean(text,4000),sender,at:Date.now(),via,link,privateResult};
+  if(sender==='bot'&&turnRef.current&&!inBubble()){
+   const key=crypto.randomUUID()
+   pairings.current.set(key,turnRef.current);turnRef.current=''
+   if(pairings.current.size>64)pairings.current.delete(pairings.current.keys().next().value)
+   Object.assign(m,{briefId:key})
+  }
   update({messages:[...world.current.messages.slice(-59),m]});
  };
  const record=(label,ids=[],outcome="")=>{
@@ -342,7 +350,8 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   if(key==="stop"){freeze();setInput("");return}
   if(job.current)return;
   navigate("chat");setInput("");
-  if(await lab.route(raw)||inBubble()||pauseRef.current)return;
+  turnRef.current=raw
+  if(await lab.route(raw)||inBubble()||pauseRef.current){if(inBubble())turnRef.current='';return}
   if(uid&&!parseCommand(raw,lastQuery.current)&&!currentThread&&raw.endsWith('?'))void rememberThread(raw,'question');
   const cmd=parseCommand(raw,lastQuery.current);
   if(cmd?.web&&(user?.force_local||user?.incident_mode)){say('Local mode · web access is paused.');return}
@@ -474,7 +483,8 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <div key={m.at+"b"+i} className="botline"><span className="avatar"><Fur face/></span>
  <div><div className="who">Bison <span>{m.via}</span><time>{time(m.at)}</time>
  {!m.privateResult&&<button className="icon" title={t("Pin this reply","固定回复")} aria-label={t("Pin this reply","固定回复")} onClick={()=>pin(m.text)}><Pin size={14}/></button>}</div>
- <div className="bubble">{m.text}{m.privateResult&&<Results data={m.privateResult} send={send}/>}{m.link&&<a href={m.link} target="_blank" rel="noreferrer">{t("Source","来源")}</a>}</div></div></div>)}
+ <div className="bubble"><QuickRead text={m.text}/>{m.privateResult&&<Results data={m.privateResult} send={send}/>}{m.link&&<a href={m.link} target="_blank" rel="noreferrer">{t("Source","来源")}</a>}</div>
+ <ClarityBrief active={i===w.messages.length-1&&pairings.current.has(m.briefId)} id={m.briefId||String(m.at)} request={pairings.current.get(m.briefId)||(w.messages[i-1]?.sender==='me'?w.messages[i-1].text:'')} read={m.text} threadId={currentThread?.id}/></div></div>)}
  {!busy&&w.messages.at(-1)?.sender==="bot"&&!w.messages.at(-1)?.privateResult&&uid&&<Verdict title={currentThread?.title||w.messages.slice().reverse().find(m=>m.sender==='me')?.text||'Chat'} threadId={currentThread?.id} verdict={w.messages.at(-1).text.slice(0,200)}/>}
  {busy&&<div className="row mini"><span className="s-typing"><i/><i/><i/></span>{busy.name==="ai"?t("Waiting for a reply…","正在等待回答…"):t("Working…","处理中…")}</div>}
  </div></>}
@@ -503,7 +513,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <form className="compose" onSubmit={e=>{e.preventDefault();send(input)}}>
  <button type="button" className="icon" aria-label={templates.more} onClick={()=>open("more")}><Plus/></button>
  <textarea ref={entry} value={input} rows={1} maxLength={1600} placeholder={t("Message Bison…","给野牛发消息…")} aria-label={t("Message Bison","给野牛发消息")}
- onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();send(input)}}}/>
+ onChange={e=>{setInput(e.target.value);emit("listen")}} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.keyCode!==229){e.preventDefault();send(input)}}}/>
  <VoiceInputButton disabled={!!busy} onTranscript={text=>setInput(v=>(v+' '+text).trim().slice(0,1600))} onNotice={toast}/>
  {busy?<button className="send"  type="button" aria-label={t("Stop","停止")} onClick={stopJob}><Square/></button>:<button className="send" aria-label={t("Send","发送")} disabled={!input.trim()}><Send/></button>}
  </form>

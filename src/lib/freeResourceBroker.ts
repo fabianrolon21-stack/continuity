@@ -33,7 +33,7 @@ export class FreeResourceBroker{
   const uid=this.uid
   const job=async()=>{
    const r=COMMONS_REGISTRY.find(x=>x.id===id)
-   const closed={allowed:false,mode:'blocked',reason:'Locked in bubble',remainingQuota:0}
+   const closed={allowed:false,mode:'blocked',reason:'Locked in bubble',remainingQuota:0,branchSummary:''}
    if(!uid||uid!==this.uid||inBubble())return closed
    const local=r?.access==='local_device',publicRead=r?.access==='public_open',paired=r?.access==='volunteer_opt_in'
    const g=runButterflyGate({type:local?'local_idle':publicRead?'public_open':paired?'opt_in_mesh':r?.id==='funded'?'funded':'user_token_tier',target:r?.id||'unknown',purpose:action,estimatedCost:amount,dataVolumeMB:opts.dataVolumeMB??0,
