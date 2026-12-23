@@ -13,6 +13,9 @@ export class ResourceSteward {
  get paused(){return Number(localStorage.getItem('bison.pause.'+this.uid))>Date.now()}
  setEnabled(value:boolean){
   if(!this.uid||inBubble())return
+  if(value&&this.battery?.level<.3)value=false
+  const grant={id:this.key,source:'local_device',enabled:value,consentAt:new Date().toISOString(),conditions:{minBatteryPct:60,idleOnly:true,dailyCapUnits:48}}
+  localStorage.setItem(this.key+'.grant',JSON.stringify(grant))
   localStorage.setItem(this.key,value?'on':'off')
   if(!value)this.markActivity()
   window.dispatchEvent(new Event('bison:lend'))

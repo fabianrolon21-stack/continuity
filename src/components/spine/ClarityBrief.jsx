@@ -31,7 +31,7 @@ export default function ClarityBrief({id,request='',read='',threadId='',active=f
    if(!dead){set(r);queue(false)}
   }
   const tick=setTimeout(()=>void run(),90)
-  const resume=()=>{if(!dead&&!inBubble())void run()}
+  const resume=e=>{if(!dead&&!inBubble()&&e.detail){set(e.detail);queue(false)}}
   window.addEventListener('bison:prefill',resume)
   return()=>{dead=true;clearTimeout(tick);window.removeEventListener('bison:prefill',resume)}
  },[canRun,id,brief.source,web,retry])

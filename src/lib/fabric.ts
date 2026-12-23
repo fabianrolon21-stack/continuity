@@ -294,6 +294,11 @@ export function connectFabric(user:any){
     const report=await bisonDeepSleep('short',signal)
     if(signal.aborted||v!==version||inBubble())return
     emit('reflect',{total:report.patterns.length})
+    if(localStorage.getItem('bison.pending-study.'+id)){
+     const {prefill}=await import('./clarityBrief')
+     if(!signal.aborted&&!inBubble()&&v===version)await prefill(signal)
+    }
+    if(signal.aborted||v!==version||inBubble())return
     window.dispatchEvent(new Event('bison:day'))
     next=Date.now()+6*3600000
    })

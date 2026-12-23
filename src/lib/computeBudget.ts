@@ -66,8 +66,11 @@ export async function spend(purpose:Purpose,units:number,refId:string=crypto.ran
 }
 export async function giveBack(id:string){
  if(!id||id!==loan)return
+ if(inBubble()){
+  window.addEventListener('bison:release',()=>void giveBack(id).catch(()=>{}),{once:true})
+  return
+ }
  loan=''
- if(inBubble())return
  await locked(()=>{
   const d=budgetState()
   if(d.loan!==id)return

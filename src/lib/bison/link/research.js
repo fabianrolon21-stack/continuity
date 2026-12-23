@@ -1,3 +1,4 @@
+import {resourceSteward as lending} from '@/lib/resourceSteward'
 import {requireCompute} from '@/lib/freeResourceBroker';
 import {creditError} from '@/lib/computeBudget';
 import {computeBroker} from '@/lib/freeResourceBroker';
@@ -113,7 +114,7 @@ export function attachWatch(id){
   function store(e){if(e.key===key()||e.key===null)restore()}
   const pause=()=>{request?.abort();request=null;replace({...state,busy:false});touch()};
   const tick=()=>{
-    if(!state.topic||state.busy||state.due>Date.now()||document.hidden||!navigator.onLine||Date.now()-lastInput<20000)return;
+    if(lending.paused||inBubble()||!state.topic||state.busy||state.due>Date.now()||document.hidden||!navigator.onLine||Date.now()-lastInput<20000)return;
     if(['PAUSE_NONESSENTIAL','REDUCED_NETWORK','MINIMAL'].includes(status().level?.id))return;
     void checkWatch();
   };

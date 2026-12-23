@@ -137,7 +137,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
    if(pairings.current.size>64)pairings.current.delete(pairings.current.keys().next().value)
    Object.assign(m,{briefId:key})
   }
-  update({messages:[...world.current.messages.slice(-59),m]});
+  setWorld(old=>({...old,messages:[...old.messages.slice(-59),m]}));
  };
  const record=(label,ids=[],outcome="")=>{
   const event={label,ids:[...new Set([7,...ids,...(outcome?[9,29,33]:[])])],outcome,at:Date.now()};
@@ -247,7 +247,19 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   const id=setInterval(()=>{if(!inBubble()&&!document.hidden)open("break")},7200000);
   return()=>clearInterval(id);
  },[paused]);
- useEffect(()=>{if(feed.current&&tab==="chat"&&w.messages.length)feed.current.scrollTop=feed.current.scrollHeight},[w.messages,busy,tab]);
+ useEffect(()=>{
+  if(!feed.current||tab!=="chat"||!w.messages.length)return
+  const id=requestAnimationFrame(()=>{
+   const el=feed.current
+   if(!el)return
+   const latest=el.querySelectorAll('.conversation > .botline')
+   const target=latest[latest.length-1]
+   if(!target||busy||w.messages.at(-1).sender==='me'){el.scrollTop=el.scrollHeight;return}
+   const top=target.getBoundingClientRect().top-el.getBoundingClientRect().top
+   el.scrollTop+=top-8
+  })
+  return()=>cancelAnimationFrame(id)
+ },[w.messages,busy,tab,miniCare]);
  function compare(fromChat=false){
   if(!validPlan(w.plan)){navigate("decide");toast(t("Check the question and both options.","请检查问题与方案。"));return}
   const r=simulate(w.plan);setResult(r);record(t("Compared 600 trials","比较了 600 次模拟"),[18,19,22,23,24,25]);
@@ -452,7 +464,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
   [Timer,t("Set a reminder","设置提醒"),t("Start a focus timer","开始专注计时"),()=>open("timer")],
   [Dices,t("Let’s play","一起玩"),t("Toss the ball","抛个球"),()=>move("ball")]
  ];
- return <div ref={root} className={"bsn"+(miniCare?" mini-care":"")+(nowMode!=="FULL"?" eco":"")} lang={z?"zh-CN":"en"}>
+ return <div ref={root} className={"bsn"+(!initial&&tab==="chat"?" j-convo":"")+(miniCare?" mini-care":"")+(nowMode!=="FULL"?" eco":"")} lang={z?"zh-CN":"en"}>
  <style>{CSS}</style>{lab.node}
  <div className="shell">
  {!paused&&<button className="btn mini-switch" aria-pressed={miniCare} onClick={()=>toggleCare(v=>!v)}>{miniCare?t('Chat','聊天'):t('Valley','山谷')}</button>}
@@ -461,7 +473,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  <button className="primary" onClick={()=>{setPaused(false);if(life)update({stats:syncLife(w.stats,life.snapshot().stats)})}}><Play/>{t("Resume","继续")}</button>
  {home&&<Link to={home}>{t("Leave studio","离开工作室")}</Link>}</div>:
  <main>
- <Sanctuary key={week} z={z} w={{...w,stats:twin.mode==='SIMULATED'?[lens.food,lens.water,lens.energy,lens.bond,lens.clarity]:[w.stats[0],w.stats[1],Math.max(0,w.stats[2]-spine.energyCost),Math.min(100,w.stats[3]+spine.bond),lens.clarity]}} active={active} sky={sky} auto={auto}
+ <Sanctuary key={week} z={z} w={{...w,stats:twin.mode==='SIMULATED'?[lens.food,lens.water,lens.energy,lens.bond,lens.clarity]:[w.stats[0],w.stats[1],lens.energy,Math.min(100,w.stats[3]+spine.bond),lens.clarity]}} active={active} sky={sky} auto={auto}
  setAuto={val=>{setAuto(val);lastCare.current=Date.now();record(val?t("Auto-care enabled","开启自动照料"):t("Auto-care off","关闭自动照料"),[4,5,9]);toast(val?t("Bison can now feed, drink, play and rest on its own.","野牛可以自己进食、喝水、玩耍和休息。"):t("Auto-care off","自动照料已关闭"))}}
  move={move} shared={!!life} compact={tab!=="chat"} changeSky={()=>setSky(sky==="clear"?"rain":sky==="rain"?"snow":"clear")}/>
  <section className="workspace panel">
@@ -485,7 +497,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  {!m.privateResult&&<button className="icon" title={t("Pin this reply","固定回复")} aria-label={t("Pin this reply","固定回复")} onClick={()=>pin(m.text)}><Pin size={14}/></button>}</div>
  <div className="bubble"><QuickRead text={m.text}/>{m.privateResult&&<Results data={m.privateResult} send={send}/>}{m.link&&<a href={m.link} target="_blank" rel="noreferrer">{t("Source","来源")}</a>}</div>
  <ClarityBrief active={i===w.messages.length-1&&pairings.current.has(m.briefId)} id={m.briefId||String(m.at)} request={pairings.current.get(m.briefId)||(w.messages[i-1]?.sender==='me'?w.messages[i-1].text:'')} read={m.text} threadId={currentThread?.id}/></div></div>)}
- {!busy&&w.messages.at(-1)?.sender==="bot"&&!w.messages.at(-1)?.privateResult&&uid&&<Verdict title={currentThread?.title||w.messages.slice().reverse().find(m=>m.sender==='me')?.text||'Chat'} threadId={currentThread?.id} verdict={w.messages.at(-1).text.slice(0,200)}/>}
+ {!busy&&w.messages.at(-1)?.sender==="bot"&&!w.messages.at(-1)?.privateResult&&uid&&<details className="j-verdict"><summary>Close this thread</summary><Verdict title={currentThread?.title||w.messages.slice().reverse().find(m=>m.sender==='me')?.text||'Chat'} threadId={currentThread?.id} verdict={w.messages.at(-1).text.slice(0,200)}/></details>}
  {busy&&<div className="row mini"><span className="s-typing"><i/><i/><i/></span>{busy.name==="ai"?t("Waiting for a reply…","正在等待回答…"):t("Working…","处理中…")}</div>}
  </div></>}
  {tab==="decide"&&<><SealButton title={w.plan.q||currentThread?.title}/><button className="btn" onClick={()=>lab.route(w.plan.q||"Test a decision",true)}>🫧 Try four branches</button><Choices z={z} plan={w.plan} setPlan={plan=>{update({plan});setResult(null)}} res={result} run={()=>compare()} open={open}/></>}
@@ -505,7 +517,7 @@ export default function Bison({life=null,home=null,guideInput=null,guard=null}){
  </div>
  {tab==="chat"&&<footer>
  <div className="quick" aria-label="Quick actions">{lab.tray}<Link to="/lab?mode=Wall">Wall</Link><Link to="/vault">Vault</Link>
- <button onClick={()=>send('search the mirror')}>{t('Mirror','镜子')}</button>
+ <button onClick={()=>{emit("mirror");send('search the mirror')}}>{t('Mirror','镜子')}</button>
  <button onClick={()=>send('search my reflections')}>{t('Reflections','反思')}</button>
  <Link to="/work">{t('Follow a topic','关注话题')}</Link>
  <Link to="/privacy">{t('Privacy','隐私')}</Link>{[["simulate",t("Simulate","模拟")],["weather",t("Weather","天气")],["notes",t("Notes","笔记")],["risk",t("Risk check","风险预演")]].map(([id,label])=>

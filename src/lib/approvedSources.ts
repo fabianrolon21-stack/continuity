@@ -45,12 +45,12 @@ export function cachedRate(id:string){
  }catch{}
  return null
 }
-export async function publicRate(id:string){
+export async function publicRate(id:string,refId?:string){
  if(!Object.hasOwn(indicators,id))return null
  const cached=cachedRate(id)
  if(cached)return cached
  const [code,label]=indicators[id]
- await requireCompute('reference','read')
+ await requireCompute('reference','read',{refId})
  const data=await once('https://api.worldbank.org/v2/country/USA/indicator/'+code+'?format=json&mrnev=5',{},['web'])
  const events=data[1]?.filter(r=>r.indicator?.id===code&&r.countryiso3code==='USA'&&/^\d{4}$/.test(r.date)&&Number.isFinite(r.value)&&r.value>=0&&r.value<=100)?.sort((a,b)=>b.date-a.date)
  if(!events?.length)throw Error('No comparable data.')

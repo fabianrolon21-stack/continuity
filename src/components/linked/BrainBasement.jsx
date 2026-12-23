@@ -13,7 +13,7 @@ import {ingest,exportZip} from '@/lib/artifactVault'
 import {focusArtifact,lastSearchMs,activity,outbox,readLocal,forgetMirror,facts,note,bisonDeepSleep,omniSearch,refreshLocal} from '@/lib/fabric'
 import {deadLetters} from '@/lib/orchestration'
 import {COMMONS_REGISTRY,jurisdictions} from '@/lib/commonsRegistry'
-import {freeResourceBroker as broker} from '@/lib/freeResourceBroker'
+import {requireCompute,freeResourceBroker as broker} from '@/lib/freeResourceBroker'
 import {DeviceBridge,LocalPeer} from '@/lib/deviceBridge'
 import {packages} from '@/lib/packageRuntime'
 import {base44} from '@/api/base44Client'
@@ -60,7 +60,7 @@ export function SleepSettings(){
  return <section className="b-lab"><article>
  <h3>Deep Sleep</h3>
  <label className="b-row"><input type="checkbox" disabled={!user?.id||!!user?.automation_disabled} checked={enabled} onChange={e=>{localStorage.setItem(key,e.target.checked?'on':'off');set(e.target.checked)}}/>Group memories when idle, including offline</label>
- <small>Runs after two quiet minutes while the app is visible, at most once every six hours. Keeps a device report.</small>
+ <small>Requires Lend Local Compute in Privacy. Runs after two quiet minutes in a visible tab, at most once every six hours. Keeps a device report.</small>
  <div className="b-actions"><Link to="/bison?sleep=1">Deep Sleep now</Link><Link to="/twin">Twin & devices</Link>
  <button onClick={()=>run(()=>refreshLocal(true))}>Refresh offline copy</button>
  <button onClick={()=>run(async()=>{await forgetMirror();return 'Downloaded index cleared. App records unchanged.'})}>Forget offline index</button></div>
@@ -200,6 +200,7 @@ function Events({id}){
  <input aria-label="Source ID" value={source} onChange={e=>choose(e.target.value)}/>
  <button onClick={()=>run(async()=>{
  if(!permits(readCached(),'custom_api'))return 'Custom APIs are off in Privacy.'
+ await requireCompute('connector','summary')
  const {data}=await base44.functions.invoke('bisonConnector',{source,approved:true})
  return data.summary||'No source enabled.'
  })}>Approve one read</button></details>

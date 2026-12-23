@@ -3,7 +3,7 @@ import {Lending,useBudget} from '@/components/spine/Compute'
 import {emit} from '@/lib/sanctuary'
 import {useState,useEffect,useRef} from 'react'
 import {Link,useLocation,useNavigate} from 'react-router-dom'
-import {LockKeyhole,Music2,Settings2,Ellipsis,FlaskConical,MapPinned,ShieldCheck,Pause,Network,BookOpen} from 'lucide-react'
+import {LockKeyhole,Music2,Settings2,Ellipsis,FlaskConical,Zap,MapPinned,ShieldCheck,Pause,Network,BookOpen} from 'lucide-react'
 import {CHANNELS,savePolicy} from '@/lib/bison/privacy/firewallPolicy'
 import {Sheet} from '@/components/linked/Lab'
 import {Mascot} from '@/components/linked/Companion'
@@ -110,7 +110,7 @@ export default function GameHud({drawer}){
  <header className="clarity-head s-top">
  <div className="s-head" onTouchStart={e=>{start.current=e.touches[0].clientY}} onTouchEnd={e=>{if(e.changedTouches[0].clientY-start.current>40)show('System Map')}}>
  <Link to="/bison" className="s-logo" aria-label="Bison"><Mascot size={35}/><b>Bison</b></Link>
- <Link ref={pulse} className={'s-twin '+(running?'s-running':'')} to="/twin" title={budget.units+' / '+budget.limit+' compute today'}><i className="s-dot"/>Twin {t.battery}%<span className="j-watts">⚡{t.energy}</span></Link>
+ <Link ref={pulse} className={'s-twin '+(running?'s-running':'')} to="/twin" title={budget.units+' / '+budget.limit+' compute today'}><i className="s-dot"/>Twin {t.battery}%<span className="j-watts" aria-label={t.energy+" Energy"}><Zap size={12} fill="currentColor"/>{t.energy}</span></Link>
  <Link className="s-wall" aria-label={'Wall · '+status} to="/lab?mode=Wall"><FlaskConical size={15}/>{status}</Link>
  <button aria-label="Music and sound" onClick={()=>show('Music & sound')}><Music2/></button>
  <Link aria-label="Settings" to="/settings"><Settings2/></Link>

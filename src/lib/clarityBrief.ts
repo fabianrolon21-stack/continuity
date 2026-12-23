@@ -76,7 +76,7 @@ export function deepen(id:string,source:string,web:boolean,signal?:AbortSignal):
    if(!sleep)await spend('quick_brief',0,ref)
    if(!sleep&&web&&source&&still()){
     const cached=cachedRate(source)
-    try{rate=cached||await publicRate(source);if(!cached&&rate)cost++}catch{/* never substitute an invented reference */}
+    try{rate=cached||await publicRate(source,ref);if(!cached&&rate)cost++}catch{/* never substitute an invented reference */}
    }
    if(!still())return {cost,note:'Paused.'}
    const report=state.reports.find(r=>r.source==='personal')
@@ -103,6 +103,10 @@ export function deepen(id:string,source:string,web:boolean,signal?:AbortSignal):
   }catch{return {cost,rate,note:tired,held:true}}
  })().then(result=>{
   if(!result.held)done.set(ref,result)
+  else if(uid===freeResourceBroker.uid&&!inBubble()&&uid&&snapshot().reports.some(r=>r.source==='personal')){
+   // Coalesce by user. One pending training pass services all briefs without storing requests.
+   try{localStorage.setItem('bison.pending-study.'+uid,String(Date.now()))}catch{}
+  }
   if(done.size>150)done.delete(done.keys().next().value)
   return result
  }).finally(()=>jobs.delete(ref))
@@ -114,4 +118,14 @@ export async function logTwin(){
  const ok=await addEvents([Number(t.energy>=40)],'twin',{energy:t.energy,stress:t.stress,clarity:t.clarity,bond:t.bond,t:t.at})
  if(ok){emit('save');await recoverEnergy(1).catch(()=>{})}
  return ok
+}
+
+export async function prefill(signal:AbortSignal){
+ const uid=freeResourceBroker.uid
+ if(signal.aborted||!uid||!localStorage.getItem('bison.pending-study.'+uid)||inBubble())return
+ const result=await deepen('idle-'+Date.now(),'',false,signal)
+ if(!signal.aborted&&uid===freeResourceBroker.uid&&!result.held&&!inBubble()){
+  localStorage.removeItem('bison.pending-study.'+uid)
+  window.dispatchEvent(new CustomEvent('bison:prefill',{detail:result}))
+ }
 }

@@ -88,6 +88,7 @@ export function ComputeControls(){
  <label>Base44 credits · manual status<select value={credits} onChange={e=>select(e.target.value)}>{['unknown','available','low','exhausted'].map(v=><option key={v}>{v}</option>)}</select></label>
  <button disabled={!uid} onClick={async()=>{try{await setLimits(limit,credits);say('Limits saved.')}catch{say('Could not save limits.')}}}>Save limits</button>
  <p role="status">{msg}</p>
+ {uid&&localStorage.getItem('bison.pending-study.'+uid)&&<button onClick={()=>{localStorage.removeItem('bison.pending-study.'+uid);say('Pending check removed.')}}>Cancel pending local study</button>}
  <small>Low or exhausted pauses platform work. Check the Base44 billing banner before resuming. Paid markets stay locked at $0.</small></details>
  <Lending/><Model/><Pair/><Receipts/><Link to="/privacy">Review channels</Link></>
 }

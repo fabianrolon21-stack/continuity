@@ -13,7 +13,7 @@ export function periodStart(period:Period,d=new Date()){
  return period==='session'?session():now.toISOString().slice(0,period==='month'?7:10)
 }
 export const GrowthGovernor={dailyCalls:48,maxBatch:4}
-type Options={jurisdictionAllowed?:boolean;dataVolumeMB?:number;tokens?:number;charge?:number;consent?:boolean}
+type Options={refId?:string;jurisdictionAllowed?:boolean;dataVolumeMB?:number;tokens?:number;charge?:number;consent?:boolean}
 export class FreeResourceBroker{
  uid=''
  disabled=false
@@ -44,7 +44,7 @@ export class FreeResourceBroker{
    const today=periodStart('day'),calls=data.today===today?data.calls:0
    let mode='blocked',reason=g.reason
    const open=(key:string)=>p.master_firewall===false&&p.channels?.[key]===true
-   const supported=!!r&&['byok','platform','paired'].includes(r.id)
+   const supported=!!r&&['byok','platform','paired','connector'].includes(r.id)
    if(!g.allow||!r)mode=g.mode==='sandbox_only'?'sandbox_only':'blocked'
    else if(this.disabled||p.lockdown)reason='Controls paused.'
    else if(!Number.isSafeInteger(amount)||amount<1||amount>remaining||amount>GrowthGovernor.maxBatch||calls>=GrowthGovernor.dailyCalls)reason='Budget reached.'
@@ -56,16 +56,22 @@ export class FreeResourceBroker{
    else if(id==='wikimedia'&&action==='topic'&&navigator.onLine&&open('web')){mode='auto_local';reason='One approved public topic.'}
    else if(['meteo','fx','reference'].includes(id)&&action==='read'&&navigator.onLine&&open(id==='meteo'?'weather':'web')){mode='auto_local';reason='One approved public reference.'}
    else if(id==='platform'&&opts.consent&&open('external_ai')&&!noCredits()&&navigator.onLine&&['model','web','council'].includes(action)&&(action!=='web'||open('web'))){mode='approved';reason='Approved AI request.'}
+   else if(id==='connector'&&opts.consent&&action==='summary'&&open('custom_api')&&navigator.onLine){mode='approved';reason='Read one allowlisted app summary.'}
    else if(id==='byok'&&opts.consent&&open('custom_api')&&open('external_ai')&&['local','remote'].includes(action)){mode='approved';reason='One derived summary.'}
    else if(id==='paired'&&opts.consent&&open('tools')&&action==='synthetic'){mode='approved';reason='One signed local test.'}
    else reason='Review the channel, region and available credits.'
    let allowed=mode==='auto_local'||mode==='approved'
    if(consume&&allowed&&r){
     try{
-     const source=local?'local_device':publicRead?'public_open':id==='platform'?'platform_credits':id==='paired'?'paired':action==='local'?'byok_local':'byok_remote'
-     await spend(publicRead?'crawl':local?'dream':'agent',opts.charge??1,crypto.randomUUID(),source,{approved:true,tokens:opts.tokens})
+     const source=local?'local_device':publicRead||id==='connector'?'public_open':id==='platform'?'platform_credits':id==='paired'?'paired':action==='local'?'byok_local':'byok_remote'
+     await spend(publicRead?'crawl':local?'dream':'agent',opts.charge??1,opts.refId||crypto.randomUUID(),source,{approved:true,tokens:opts.tokens})
     }catch{allowed=false;mode='blocked';reason='Energy or token budget reached.'}
     if(uid!==this.uid||inBubble())return closed
+    if(allowed){
+     // A settings change during the reservation invalidates the dispatch.
+     const policyNow=readCached()
+     if(this.disabled||policyNow.lockdown||!local&&JSON.stringify(policyNow)!==JSON.stringify(p)){allowed=false;mode='blocked';reason='Permissions changed.'}
+    }
     if(allowed){
      data.use[id]={period:periodStart(r.quota.period),used:r.quota.limitPerPeriod-remaining+amount,last:Date.now()}
      data.today=today;data.calls=calls+1
@@ -77,7 +83,7 @@ export class FreeResourceBroker{
    // Write the receipt and reservation together. Full storage prevents dispatch.
    localStorage.setItem(this.key,JSON.stringify(data))
    if(mode==='one_tap_connect')emit('approval')
-   if(allowed&&consume)emit(publicRead?'crawl':local?'collect':paired?'paired':'lookup')
+   if(allowed&&consume)emit(publicRead||id==='connector'?'crawl':local?'collect':paired?'paired':'lookup')
    return {allowed,mode,reason,remainingQuota:r?this.getRemaining(r):0,risk:g.riskScore,stamp:g.stamp,branchSummary:g.branchSummary}
   }
   if(navigator.locks)return navigator.locks.request(this.key,job)

@@ -24,6 +24,7 @@ export const COMMONS_REGISTRY=[
  item('meteo','Open-Meteo','public_api','open-meteo.com','Weather and place search, attribution required',20,'requests','day',true),
  item('fx','Frankfurter','public_api','frankfurter.dev','Public reference rates',10,'requests','day',true),
  item('reference','World Bank indicators','public_api','data.worldbank.org','Indicator licenses · cite data provider',6,'requests','day',true),
+ item('connector','Approved app summaries','free_ci_worker','base44.com','Administrator allowlist · one approved read',8,'requests','day',true),
  item('platform','Base44 AI','free_inference_tier','base44.com','User-enabled integration credits',15,'requests','day',true),
  item('byok','Own model · one endpoint','free_inference_tier','ollama.com','Local or self-hosted only',10,'requests','day',true),
  item('paired','Manually paired device','volunteer_science_grid','local','Signed synthetic tasks only',8,'jobs','day',true),

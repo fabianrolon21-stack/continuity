@@ -64,6 +64,7 @@ export function bindSpine(owner:string,allowAuto=false){
   try{
    const battery=await (navigator as any).getBattery?.()
    if(!battery?.charging||v!==epoch||inBubble())return
+   if(resourceSteward.active||!(await resourceSteward.evaluateLocalWindow()).allowed)return
    const gate=await computeBroker.acquire('local-device','index')
    if(gate.allowed&&v===epoch&&data.autoCanary&&data.agents.shadow&&!document.hidden&&!resourceSteward.active)await resourceSteward.runSlice(signal=>run('canary',{kind:'periodic',signal}))
   }catch{/* Unsupported devices keep the manual control. */}
@@ -85,7 +86,7 @@ export function bindSpine(owner:string,allowAuto=false){
   const due=calibration(data.predictions).due.length
   emit('predict',{total:due})
   emit('act',{total:data.reports.length})
-  window.dispatchEvent(new Event('bison:prefill'))
+  void refresh()
   emit('rest')
  }
  window.addEventListener('bison:day',day)
