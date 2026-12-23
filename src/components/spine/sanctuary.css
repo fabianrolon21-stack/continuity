@@ -1,0 +1,45 @@
+.b-lab .s-map .j-sanctuary{grid-column:1/-1;padding:14px;background:#211c32;border-radius:24px;display:grid;gap:10px;justify-items:stretch}
+.j-sanctuary .j-title,.j-sanctuary .j-live{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.j-sanctuary .j-live{justify-content:flex-start;color:#c3f995;font-weight:800;font-size:15px}
+.j-sanctuary .j-title small{color:#ffc385;font-size:11px;letter-spacing:.13em}
+.b-lab .j-sanctuary .j-title h2{color:#fff1d6;font:900 29px/1.03 var(--headline);margin:0}
+.j-scene{position:relative;width:100%;max-width:560px;margin:auto;isolation:isolate;border-radius:18px;border:3px solid #100d1b;box-shadow:0 4px #120f20;overflow:hidden;background:#4b3965}
+.j-scene>svg{width:100%;display:block;pointer-events:none}
+.b-lab .j-scene button{position:absolute;transform:translate(-50%,-50%);margin:0;display:inline-flex;justify-content:center;align-items:center;min-width:auto;max-width:none;width:auto;font:800 clamp(10px,3.05vw,15px)/1.12 var(--headline);padding:3px 7px;min-height:0;height:auto;letter-spacing:.01em;color:#fff6d9;background:#261d2ff2;border:1.7px solid #1c1426;border-radius:999px;box-shadow:0 2px #11091362;white-space:nowrap;transition:scale .2s}
+.b-lab .j-scene button:after{position:absolute;content:"";inset:-18px -5px -6px}
+.b-lab .j-scene button:hover{transform:translate(-50%,-50%);color:#281932;background:#ffdc9a}
+.b-lab .j-scene button:active{transform:translate(-50%,-50%);scale:.96}
+.b-lab .j-scene button.j-here{background:#c1fb83;color:#2d1c32}
+.j-breathe,.j-head,.j-legs,.j-pet,.j-ears,.j-carry,.j-flame,.j-z,.j-hammer{transform-box:fill-box;transform-origin:center bottom}
+.j-breathe{animation:j-breathe 3.2s ease-in-out infinite}
+.j-ears{animation:j-ear 7s ease-in-out infinite}
+.j-flame{animation:j-dance .58s ease-in-out infinite alternate}
+.j-traveler{transition:transform .86s cubic-bezier(.25,.85,.3,1)}
+.j-replaying .j-traveler{transition:transform .24s ease-out}
+.j-shine{animation:j-light 1.4s ease-in-out infinite}
+.j-z{animation:j-float 1.9s ease-in-out infinite}
+.j-pet:is(.j-diverge,.j-think,.j-search,.j-tool,.j-crawl,.j-observe,.j-lookup){animation:j-walk 1.6s ease-in-out infinite}
+.j-pet.j-search{animation:j-sniff 2.4s ease-in-out infinite}
+.j-pet:is(.j-search,.j-crawl,.j-diverge,.j-tool,.j-think) .j-legs{animation:j-dance .25s ease-in-out infinite alternate}
+.j-pet:is(.j-build,.j-seal,.j-autopsy,.j-reveal,.j-agree,.j-chance,.j-mirror) .j-head{animation:j-nod .68s ease-in-out infinite alternate}
+.j-pet:is(.j-sleep,.j-rest,.j-wall,.j-budget_hit){scale:1.1 .66;rotate:-8deg}
+.j-pet.j-listen .j-head{rotate:10deg;translate:0 -5px}
+.j-pet.j-listen .j-ears{animation:none;scale:1.1 1.45}
+.j-pet.j-observe{rotate:-23deg}
+.j-won,.j-state-canary .j-pet{filter:drop-shadow(0 0 6px #b9ff52)}
+.j-state-build .j-hammer,.j-state-tool .j-hammer,.j-carry{animation:j-nod .46s infinite alternate}
+.j-link{animation:j-link 1.1s linear infinite}
+.j-print{animation:j-in .3s both}
+@keyframes j-breathe{50%{scale:1.02 1.07}}
+@keyframes j-ear{0%,91%,100%{rotate:0}93%,96%{rotate:7deg}95%{rotate:-2deg}}
+@keyframes j-dance{to{scale:.86 1.13;rotate:6deg}}
+@keyframes j-float{to{translate:11px -23px;opacity:0}}
+@keyframes j-walk{25%{translate:10px -4px;rotate:3deg}75%{translate:-9px -4px;rotate:-4deg}}
+@keyframes j-sniff{25%{translate:-20px 35px}55%{translate:-25px 60px;rotate:12deg}85%{translate:-15px 22px}}
+@keyframes j-nod{to{rotate:23deg;translate:0 3px}}
+@keyframes j-link{to{stroke-dashoffset:-36}}
+@keyframes j-light{50%{opacity:.37}}
+@media(min-width:760px){.b-lab .s-map .j-sanctuary{grid-column:1;grid-row:span 5;align-self:start;position:sticky;top:4px}}
+@media(max-width:375px){.b-lab .s-map .j-sanctuary{padding:9px}.b-lab .j-scene button{padding:3px 4px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){.j-scene *{animation:none!important;transition:none!important}}
+body:has(.continuity[data-motion=still]) .j-scene *{animation:none!important;transition:none!important}

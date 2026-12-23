@@ -1,0 +1,68 @@
+{
+  "name": "ClarityBrief",
+  "type": "object",
+  "properties": {
+    "threadId": {
+      "type": "string"
+    },
+    "request": {
+      "type": "string"
+    },
+    "createdAt": {
+      "type": "number"
+    },
+    "quickRead": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "baseline": {
+      "type": "number"
+    },
+    "skill": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string"
+    },
+    "layers": {
+      "type": "object"
+    },
+    "channelsUsed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "energyCost": {
+      "type": "number"
+    },
+    "shadowDivergence": {
+      "type": "number"
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "threadId"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

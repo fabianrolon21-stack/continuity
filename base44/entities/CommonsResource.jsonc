@@ -1,0 +1,59 @@
+{
+  "name": "CommonsResource",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "access": {
+      "type": "string"
+    },
+    "licenseOrTerms": {
+      "type": "string"
+    },
+    "agentAllowed": {
+      "type": "boolean"
+    },
+    "requiresUserToken": {
+      "type": "boolean"
+    },
+    "quota": {
+      "type": "object"
+    },
+    "jurisdictionNotes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "endpointOrSource": {
+      "type": "string"
+    },
+    "butterflyTags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

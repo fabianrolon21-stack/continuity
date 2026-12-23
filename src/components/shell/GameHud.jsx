@@ -1,8 +1,9 @@
+import {SanctuaryMap,useDay} from '@/components/spine/SanctuaryMap'
 import {Lending,useBudget} from '@/components/spine/Compute'
 import {emit} from '@/lib/sanctuary'
 import {useState,useEffect,useRef} from 'react'
 import {Link,useLocation,useNavigate} from 'react-router-dom'
-import {LockKeyhole,Music2,Settings2,Ellipsis,FlaskConical,ChevronDown,ShieldCheck,Pause,Network,BookOpen} from 'lucide-react'
+import {LockKeyhole,Music2,Settings2,Ellipsis,FlaskConical,MapPinned,ShieldCheck,Pause,Network,BookOpen} from 'lucide-react'
 import {CHANNELS,savePolicy} from '@/lib/bison/privacy/firewallPolicy'
 import {Sheet} from '@/components/linked/Lab'
 import {Mascot} from '@/components/linked/Companion'
@@ -63,7 +64,7 @@ function SystemMap({close}){
  const thread=d.threads.find(t=>t.status==='open')||d.threads[0]
  const tools=new ToolRegistry(uid).list()
  return <div className="s-map" onClick={e=>{if(e.target instanceof Element&&e.target.closest('a'))close()}}>
- <Snapshot/><Snapshot shadow/>
+ <SanctuaryMap close={close}/><Snapshot/><Snapshot shadow/>
  <article><h3>Today · {streak(rows.map(x=>x.date))} day streak</h3>
  <Link to={thread?'/bison?thread='+thread.id:'/bison'}>{thread?.title||'Start a thread'}</Link>
  <p>{cal.due.length} due · {d.rules.filter(r=>r.active).length} active reminders</p>
@@ -83,6 +84,7 @@ function SystemMap({close}){
 const spine=[['Bison','/bison'],['For You','/for-you'],['Lab','/lab'],['Forge','/forge'],['Vault','/vault'],['Commons','/commons']]
 export default function GameHud({drawer}){
  const [sheet,show]=useState(''),{pathname,search}=useLocation(),t=useTwin(),{d,running}=useSpine(),{open,p}=usePolicy()
+ useDay()
  const budget=useBudget()
  const start=useRef(0),go=useNavigate(),rail=useRef(null)
  const pulse=useRef(null)
@@ -106,7 +108,7 @@ export default function GameHud({drawer}){
  const status=running?'Working':d.current&&!d.current.report?'Step '+(d.current.step+1):({survives:'Passed',chance:'Chance',inconclusive:'Unsure',wall_reached:'Plateau'})[d.reports[0]?.verdict]||'Wall'
  return <>
  <header className="clarity-head s-top">
- <div className="s-head">
+ <div className="s-head" onTouchStart={e=>{start.current=e.touches[0].clientY}} onTouchEnd={e=>{if(e.changedTouches[0].clientY-start.current>40)show('System Map')}}>
  <Link to="/bison" className="s-logo" aria-label="Bison"><Mascot size={35}/><b>Bison</b></Link>
  <Link ref={pulse} className={'s-twin '+(running?'s-running':'')} to="/twin" title={budget.units+' / '+budget.limit+' compute today'}><i className="s-dot"/>Twin {t.battery}%<span className="j-watts">⚡{t.energy}</span></Link>
  <Link className="s-wall" aria-label={'Wall · '+status} to="/lab?mode=Wall"><FlaskConical size={15}/>{status}</Link>
@@ -121,7 +123,7 @@ export default function GameHud({drawer}){
   return <Link aria-current={on?'page':undefined} key={url} to={url}>{on&&<Glider id="spine-glide"/>}<span><i/>{n}</span></Link>
  })}
  </nav>
- <button title="System Map" aria-label="Open System Map" onClick={()=>show('System Map')}><ChevronDown size={17}/></button>
+ <button title="System Map" aria-label="Open System Map" onClick={()=>show('System Map')}><MapPinned size={17}/></button>
  <button aria-label="Privacy" onClick={()=>show('Privacy')}><LockKeyhole size={15}/>{p.lockdown?'!':open.length}</button>
  </div></header>
  {sheet&&<Sheet title={sheet} close={close}>

@@ -1,0 +1,60 @@
+{
+  "name": "ButterflyLedger",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    },
+    "mode": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "risk": {
+      "type": "number"
+    },
+    "butterfly": {
+      "type": "number"
+    },
+    "stamp": {
+      "type": "string"
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    },
+    "energy": {
+      "type": "number"
+    },
+    "used": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "source"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}",
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": false
+  }
+}

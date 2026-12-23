@@ -1,6 +1,15 @@
 // Schema snapshot. New tables default to closed until their fields have been reviewed.
 const definitions:Record<string,string[]>={
  // Device-only research and calibration records never enter agent search.
+ "ComputeGrant": ["","source"],
+ "ComputeLedgerEntry": ["","source"],
+ "ButterflyLedger": ["","source"],
+ "CommonsResource": ["","name"],
+ "MeshNode": ["","label"],
+ "ComputeJob": ["","kind"],
+ "ClarityBrief": ["","threadId"],
+ "AgentEvent": ["","type"],
+ "Tool": ["","name"],
  "Thread": ["","title"],
  "Observation": ["","order"],
  "Dataset": ["","source"],

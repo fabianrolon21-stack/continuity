@@ -1,3 +1,4 @@
+import {Away} from '@/components/spine/SanctuaryMap'
 import {useRef,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {Bolt,ChevronRight,Flame,MessageSquareText,FlaskConical,Lightbulb,Orbit,MessagesSquare,Wrench,Activity,RotateCw,BookOpen,LayoutGrid,Leaf,Hourglass} from 'lucide-react'
@@ -58,7 +59,7 @@ export default function ForYou(){
  return <div className="b-lab s-page s-home" data-surface="for_you"
  onTouchStart={e=>{start.current=window.scrollY<3?e.touches[0].clientY:null}}
  onTouchEnd={e=>{if(start.current!==null&&e.changedTouches[0].clientY-start.current>70)refreshFeed();start.current=null}}>
- <section className="s-today">
+ <Away/><section className="s-today">
  <div className="s-row"><Link to="/twin" className="s-readout"><i className="s-dot"/>Twin {t.battery}% · Stress {t.stress}% · Local</Link>
  <Link className="s-streak" to="/checkin"><Flame size={16}/>{days?days+' day'+(days===1?'':'s'):'Check in'}</Link></div>
  <div className="s-row"><h1>{spin?prompt:'What’s one decision you’re avoiding today?'}</h1>

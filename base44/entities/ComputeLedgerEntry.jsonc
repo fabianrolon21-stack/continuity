@@ -1,0 +1,54 @@
+{
+  "name": "ComputeLedgerEntry",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string"
+    },
+    "at": {
+      "type": "number"
+    },
+    "units": {
+      "type": "number"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "refId": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "risk": {
+      "type": "number"
+    },
+    "butterfly": {
+      "type": "number"
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      }
+    }
+  },
+  "required": [
+    "source"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}",
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": false
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "MeshNode",
+  "type": "object",
+  "properties": {
+    "label": {
+      "type": "string"
+    },
+    "trust": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "maxConcurrentJobs": {
+      "type": "number"
+    },
+    "lastHeartbeat": {
+      "type": "string"
+    },
+    "fingerprint": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "label"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}

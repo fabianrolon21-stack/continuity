@@ -181,7 +181,7 @@
 .s-rail{scroll-snap-type:x proximity}
 @media(max-width:560px){
  .s-ribbon{padding-inline:6px;gap:4px}
- .s-ribbon button[aria-label="Open System Map"]{display:none}
+ .s-ribbon button[aria-label="Open System Map"]{padding:4px;min-width:26px}
  .s-ribbon nav{gap:1px}
  .s-ribbon nav a{font-size:clamp(11px,3.1vw,13.5px);padding:4px clamp(2px,.9vw,6px);min-height:34px}
  .s-ribbon nav a span{gap:3px}

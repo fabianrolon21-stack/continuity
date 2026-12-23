@@ -1,0 +1,50 @@
+{
+  "name": "ComputeJob",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "type": "string"
+    },
+    "sender": {
+      "type": "string"
+    },
+    "recipient": {
+      "type": "string"
+    },
+    "expires": {
+      "type": "number"
+    },
+    "world": {
+      "type": "string"
+    },
+    "sandboxOnly": {
+      "type": "boolean"
+    },
+    "budgetMs": {
+      "type": "number"
+    },
+    "payloadSize": {
+      "type": "number"
+    },
+    "signature": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "rls": {
+    "read": {
+      "created_by_id": "{{user.id}}"
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
