@@ -45,7 +45,7 @@ export class FreeResourceBroker{
    let mode='blocked',reason=g.reason
    const open=(key:string)=>p.master_firewall===false&&p.channels?.[key]===true
    const supported=!!r&&['byok','platform','paired'].includes(r.id)
-   if(!g.allow||!r)mode=g.mode
+   if(!g.allow||!r)mode=g.mode==='sandbox_only'?'sandbox_only':'blocked'
    else if(this.disabled||p.lockdown)reason='Controls paused.'
    else if(!Number.isSafeInteger(amount)||amount<1||amount>remaining||amount>GrowthGovernor.maxBatch||calls>=GrowthGovernor.dailyCalls)reason='Budget reached.'
    else if(!local&&!publicRead&&(!supported||!opts.consent)){
