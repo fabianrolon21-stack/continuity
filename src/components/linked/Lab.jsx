@@ -1,3 +1,6 @@
+import {emit} from '@/lib/sanctuary'
+import {requireCompute} from '@/lib/freeResourceBroker'
+import {creditError} from '@/lib/computeBudget'
 import {calibration} from '@/lib/wall/hindsight'
 import {useTwin,rememberThread,snapshot} from '@/lib/wall/state'
 import {Meters} from '@/components/spine/Widgets'
@@ -168,7 +171,7 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
   if(!raw||busy||lock.current||(!replay&&inBubble()))return true
   const gov=new LoopGovernor(),id=++turn.current
   const intent=classifySimulationIntent(raw)
-  const sandbox=force||!['chat','search'].includes(intent)
+  const sandbox=force||!['chat','search'].includes(intent)&&!/^((?:find|discover|show) (?:free resources|commons|open data|compute|embeddings|compression|open libraries))\??$/i.test(raw)
   const current=()=>alive.current&&id===turn.current
   if(sandbox){
    if(!lease.current)lease.current=enterSandbox()
@@ -179,7 +182,7 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
   try{
    gov.nextStep()
    setLine('Searching the local index · '+eligibleCount+' eligible sources…')
-   const matches=await gov.run(()=>omniSearch(raw,intent))
+   emit('think');const matches=await gov.run(()=>omniSearch(raw,intent))
    if(!current())return true
    gov.nextStep()
    const line=facts().loaded+' loaded sources · '+matches.length+' hits'
@@ -196,6 +199,13 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
     return true
    }
    note(intent+' · '+line)
+   if(/^(?:discover|find|show|use|grow|crawl).{0,50}(?:open data|free resources|compute|commons|embeddings|compression|open libraries)/i.test(raw)){
+    const {freeResourceBroker:broker}=await import('@/lib/freeResourceBroker')
+    const local=/compression|embed|compute/i.test(raw),available=broker.discover(undefined,local?['compression']:['knowledge'])
+    const g=await broker.evaluateRequest(local?'local-device':'wikimedia',local?'index':'topic')
+    say((available.map(a=>a.name).join(' · ')||'No resources available')+'. '+g.reason,'Commons','bot','',{links:[{label:'Review in Commons',to:'/commons'}]})
+    return true
+   }
    if(/^deep sleep( now)?$/i.test(raw)){void sleep();return true}
    if(/^(what can you do|help|tools|commands|功能)\??$/i.test(raw)){
     say('稳住 · I can search your loaded reflections, Mirror, people, memories and decisions. Say “what if” for four paths in a private bubble. Try “show my calibration” or “search my threads”. Lab has Wall tests, Council and Deep Sleep.','Toolkit','bot','',{})
@@ -272,7 +282,7 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
  {result&&<details><summary>Last bubble · optional online Council</summary><p>Send just the topic to Base44 for five short viewpoints. Uses external AI credits.</p>
  <button onClick={async()=>{
   if(!snapshot().agents.external||!snapshot().agents.council||!permits(readCached(),'external_ai')||user?.force_local||user?.incident_mode){setStatus('Open External AI and External agents in Privacy first.');return}
-  try{const {data}=await base44.functions.invoke('bisonCouncil',{question:result.topic,approved:true});if(!inBubble())setCloud(data)}catch{setStatus('Online council unavailable.')}
+  try{await requireCompute("platform","council",{charge:2,tokens:1800});const {data}=await base44.functions.invoke('bisonCouncil',{question:result.topic,approved:true}).catch(async e=>{await creditError(e);throw e});if(!inBubble())setCloud(data)}catch{setStatus('Online council unavailable.')}
  }}>Approve once</button>{cloud?.voices?.map(v=><p key={v.role}>{v.role} · {v.text}</p>)}{cloud?.mode==='rules'&&<p>{cloud.consensus}</p>}</details>}
  <details><summary>Search tips</summary><p>Try “search my reflections”, “search the mirror”, or “search all” followed by a phrase. For a toy world try “simulate my town”. For a policy comparison try “simulate public health policy”.</p></details>
  {summary.saved.length>0&&<details><summary>Sandbox history · {summary.saved.length}</summary>{summary.saved.slice(0,10).map(r=><button key={r.id} onClick={()=>start(r.intent==='risk'?'Simulate a risky impulse':r.scenario)}>{r.selected||'–'} · {r.summary}</button>)}</details>}

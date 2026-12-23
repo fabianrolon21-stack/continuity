@@ -1,3 +1,5 @@
+import {emit} from '@/lib/sanctuary'
+import {metered} from '@/lib/computeBudget'
 import {useSpine,update as updateSpine} from '@/lib/wall/state'
 import {Rail,Snapshot} from '@/components/spine/Widgets'
 import {BatteryCharging,Wrench,Archive,Smartphone,Globe,History} from 'lucide-react'
@@ -100,9 +102,9 @@ function Forge({id,selected}){
  <label>Test input<textarea rows={2} value={input} onChange={e=>edit(e.target.value)} maxLength={4096}/></label>
  <div className="b-actions">
  <button onClick={()=>run(()=>load(manifest))}>Validate</button>
- <button className="b-primary" onClick={()=>run(async()=>'Result · '+await runForgedToolInWorker(JSON.parse(manifest),JSON.parse(input)))}>Run Sandbox Test</button>
+ <button className="b-primary" onClick={()=>run(async()=>'Result · '+await metered('forge',()=>runForgedToolInWorker(JSON.parse(manifest),JSON.parse(input))))}>Run Sandbox Test</button>
  <button onClick={()=>run(async()=>{const x=await pack(JSON.parse(manifest));downloadArtifact(x.id+'.json',pretty(x));return 'Download requested'})}>Download Tool Pack</button>
- <button onClick={()=>run(async()=>{setList(await reg.install(JSON.parse(manifest)));return 'Installed disabled'})}>Install version</button>
+ <button onClick={()=>run(async()=>{emit('build');setList(await reg.install(JSON.parse(manifest)));return 'Installed disabled'})}>Install version</button>
  {window.showOpenFilePicker&&<button onClick={()=>run(async()=>load(await chooseFile()))}>Choose local file</button>}
  </div>
  <label>Import Tool Pack<input type="file" accept=".json" onChange={e=>{const file=e.target.files[0];if(file)void run(async()=>load(await importFileAsText(file)));e.target.value=''}}/></label>
@@ -113,7 +115,7 @@ function Forge({id,selected}){
  <button onClick={()=>set(pretty({...x,hash:undefined,enabled:false}))}>Edit copy</button>
  <button onClick={()=>run(async()=>{setList(await reg.enable(x,!x.enabled))})}>{x.enabled?'Disable':'Activate'}</button>
  <button disabled={!x.enabled} onClick={()=>run(async()=>{setList(await reg.rollback(x.id))})}>Rollback</button>
- <button disabled={!x.enabled} onClick={()=>run(async()=>'Result · '+await runForgedToolInWorker(x,JSON.parse(input)))}>Run active tool</button></div></details>)}
+ <button disabled={!x.enabled} onClick={()=>run(async()=>'Result · '+await metered('forge',()=>runForgedToolInWorker(x,JSON.parse(input))))}>Run active tool</button></div></details>)}
  </article>
 }
 function Vault({id}){

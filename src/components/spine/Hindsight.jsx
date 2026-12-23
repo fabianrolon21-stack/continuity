@@ -1,3 +1,4 @@
+import {emit} from '@/lib/sanctuary'
 import {useState,useEffect} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
 import {Archive,BookOpen,ChartNoAxesCombined,History,Layers,FlaskConical,Orbit,ShieldCheck} from 'lucide-react'
@@ -99,7 +100,7 @@ export function Verdict({title,verdict,threadId}){
  const [done,saved]=useState(false)
  useEffect(()=>saved(false),[verdict,threadId])
  const save=async()=>{haptic();const ok=x?await update(v=>{Object.assign(v.threads.find(t=>t.id===threadId),{verdict,status:'closed'});v.clarity=Math.min(24,v.clarity+1)}):await rememberThread(title,'verdict',{status:'closed',verdict})
- if(ok)saved(true)}
+ if(ok){emit('save');saved(true)}}
  return <div className="s-verdict"><strong>Verdict</strong><p>{verdict}</p>
  <div className="b-actions">{x?.status!=='closed'&&!done?<button onClick={save}>Save to Vault</button>:<Link to="/vault">Saved · Vault</Link>}
  <Link to="/forge">Build a tool</Link>

@@ -11,7 +11,7 @@ export const extra=[
  ['Loop Governor & Cost Watchdog',4,[6,30,31],'Limit steps, calls and wait time.','循环保护','loopGovernor'],
  ['DeviceBridge & Local P2P',4,[33,35],'Pair through an explicit browser gesture.','设备连接','deviceBridge'],
  ['Offline Outbox & PWA Sync',0,[6,8,34],'Retry approved app saves by request ID.','离线同步','pwaSync'],
- ['Commons & Free-Tier Allocator',4,[23,29,35,40],'Review resource budgets and consent.','公共资源','commons']
+ ['Commons & Free-Tier Allocator',4,[6,8,23,29,34,35,40,41],'Review resource budgets and consent.','公共资源','commonsAllocator']
 ].map(([name,group,links,en,zh,runtimeHook],i)=>({id:i+34,name,links,en,zh,group,runtimeHook}))
 const hooks='stateInterpreter strategyRank selfModel needsTick survivalGuard computeMode selfReflection continuityArchive capabilityRegistry sovereignOverride identitySeal embodiedCognition knowledgeGraph contextInjector affectClassifier neuroKB ethicsPathway continuityForecasting synthesis bondManager exoskeleton masterEngine resourceEngine mathLang entropy finLegalSim negotiationSim safetySuite actionBroker reflectiveCapture sanitizer constitutionalKernel networkCrypto'.split(' ')
 export const packages:any[]=[...PACKAGES_33.map((p,i)=>({...p,group:Math.min(4,p.group),runtimeHook:hooks[i]})),...extra]

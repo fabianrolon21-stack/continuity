@@ -2,22 +2,22 @@ import {COMMONS_REGISTRY,type Period,type CommonsResource} from './commonsRegist
 import {status} from './bison/sustainability/resourceSteward'
 import {readCached} from './bison/privacy/firewallPolicy'
 import {inBubble} from './containment'
-import {runSandboxSimulation} from './simulationEngine'
+import {runButterflyGate} from './butterflyGate'
+import {resourceSteward} from './resourceSteward'
+import {spend,noCredits} from './computeBudget'
+import {emit} from './sanctuary'
 const session=()=>{const key='bison.session';if(!sessionStorage.getItem(key))sessionStorage.setItem(key,crypto.randomUUID());return sessionStorage.getItem(key)}
 export function periodStart(period:Period,d=new Date()){
  const now=new Date(d)
  if(period==='week')now.setUTCDate(now.getUTCDate()-(now.getUTCDay()+6)%7)
  return period==='session'?session():now.toISOString().slice(0,period==='month'?7:10)
 }
-export function ButterflyGate(r:CommonsResource,amount:number){
- const local=r.access==='local_device'
- const sim=runSandboxSimulation(local?'Simulate local indexing':'Simulate a public resource request',[],{urgency:2})
- return {source:r.id,at:Date.now(),risk:Math.min(10,Math.round(sim.branches[0].deltas.risk)+(local?0:3)),energy:Math.min(10,Math.ceil(amount*(local?1:2))),branches:sim.branches.map(b=>b.wins)}
-}
 export const GrowthGovernor={dailyCalls:48,maxBatch:4}
+type Options={jurisdictionAllowed?:boolean;dataVolumeMB?:number;tokens?:number;charge?:number;consent?:boolean}
 export class FreeResourceBroker{
  uid=''
  disabled=false
+ private pending=Promise.resolve()
  bind(user:any){this.uid=user?.id||'';this.disabled=!!(user?.force_local||user?.incident_mode||user?.automation_disabled||user?.autonomy_enabled===false)}
  get key(){return 'bison.budget.2.'+this.uid}
  get region(){return localStorage.getItem('bison.region.'+this.uid)||'global'}
@@ -27,40 +27,73 @@ export class FreeResourceBroker{
   return Math.max(0,r.quota.limitPerPeriod-(rec?.period===p?rec.used:0))
  }
  discover(category?:string,tags:string[]=[]){
-  return COMMONS_REGISTRY.filter(r=>(!category||r.category===category)&&r.agentAllowed&&(!tags.length||tags.some(t=>r.butterflyTags.includes(t)))&&this.getRemaining(r)>0)
+  return COMMONS_REGISTRY.filter(r=>(!category||r.category===category)&&r.agentAllowed&&(!tags.length||tags.some(t=>r.butterflyTags.includes(t)))&&this.getRemaining(r)>0).map(r=>({...r,remainingQuota:this.getRemaining(r)}))
  }
- async evaluateRequest(id:string,action:string,amount=1,consume=false){
-  const r=COMMONS_REGISTRY.find(x=>x.id===id)
-  if(!r)throw Error('Unknown resource')
-  if(inBubble())return {allowed:false,mode:'blocked',reason:'Locked in bubble',remainingQuota:0}
-  const gate=ButterflyGate(r,amount),data=this.state,remaining=this.getRemaining(r),p=readCached()
-  const today=periodStart('day'),calls=data.today===today?data.calls:0
-  let mode='blocked',reason='Branch C · keep it local. 稳住'
-  if(!this.uid||this.disabled||p.lockdown||inBubble())reason+=' Controls paused.'
-  else if(!Number.isSafeInteger(amount)||amount<1||amount>remaining||amount>GrowthGovernor.maxBatch||calls>=GrowthGovernor.dailyCalls)reason+=' Budget reached.'
-  else if(r.access==='user_account_quota'||r.access==='volunteer_opt_in'){mode='one_tap_connect';reason='Manual consent and provider setup required. No automated use.'}
-  else if(!r.agentAllowed)reason+=' No reviewed adapter.'
-  else if(document.hidden||['MINIMAL','PAUSE_NONESSENTIAL','REDUCED_NETWORK'].includes(status().level?.id))reason+=' Wait for a quieter window.'
-  else if(r.access==='local_device'&&['compression','embeddings','index'].includes(action)){mode='auto_local';reason='Local index window'}
-  else if(id==='wikimedia'&&action==='topic'&&navigator.onLine&&p.master_firewall===false&&p.channels?.web===true&&['US','global'].includes(this.region)){mode='public_read';reason='Approved public topic'}
-  else reason+=' Review web permission and region.'
-  const allowed=mode==='auto_local'||mode==='public_read'
-  if(consume&&allowed){
-   data.use[id]={period:periodStart(r.quota.period),used:r.quota.limitPerPeriod-remaining+amount,last:Date.now()}
-   data.today=today;data.calls=calls+1
-  }
-  data.ledger=[{...gate,action,mode,reason,used:allowed&&consume},...data.ledger].slice(0,120)
-  localStorage.setItem(this.key,JSON.stringify(data))
-  return {allowed,mode,reason,remainingQuota:this.getRemaining(r),risk:gate.risk}
- }
- reserve(id:string,action:string){
+ private request(id:string,action:string,amount:number,opts:Options,consume:boolean){
   const uid=this.uid
-  const f=()=>{if(uid!==this.uid)throw Error('Session changed');return this.evaluateRequest(id,action,1,true)}
-  return navigator.locks?navigator.locks.request(this.key,f):f()
+  const job=async()=>{
+   const r=COMMONS_REGISTRY.find(x=>x.id===id)
+   const closed={allowed:false,mode:'blocked',reason:'Locked in bubble',remainingQuota:0}
+   if(!uid||uid!==this.uid||inBubble())return closed
+   const local=r?.access==='local_device',publicRead=r?.access==='public_open',paired=r?.access==='volunteer_opt_in'
+   const g=runButterflyGate({type:local?'local_idle':publicRead?'public_open':paired?'opt_in_mesh':r?.id==='funded'?'funded':'user_token_tier',target:r?.id||'unknown',purpose:action,estimatedCost:amount,dataVolumeMB:opts.dataVolumeMB??0,
+    usesUserToken:!!r?.requiresUserToken,agentAllowed:r?.agentAllowed===true,jurisdictionAllowed:opts.jurisdictionAllowed!==false&&(local||['US','global'].includes(this.region))})
+   const win=local&&g.allow?await resourceSteward.evaluateLocalWindow():null
+   if(uid!==this.uid||inBubble())return closed
+   const data=this.state,remaining=r?this.getRemaining(r):0,p=readCached()
+   const today=periodStart('day'),calls=data.today===today?data.calls:0
+   let mode='blocked',reason=g.reason
+   const open=(key:string)=>p.master_firewall===false&&p.channels?.[key]===true
+   const supported=!!r&&['byok','platform','paired'].includes(r.id)
+   if(!g.allow||!r)mode=g.mode
+   else if(this.disabled||p.lockdown)reason='Controls paused.'
+   else if(!Number.isSafeInteger(amount)||amount<1||amount>remaining||amount>GrowthGovernor.maxBatch||calls>=GrowthGovernor.dailyCalls)reason='Budget reached.'
+   else if(!local&&!publicRead&&(!supported||!opts.consent)){
+    mode='one_tap_connect';reason='Owner approval and provider setup required. Nothing connected.'
+   }else if(document.hidden||['MINIMAL','PAUSE_NONESSENTIAL','REDUCED_NETWORK'].includes(status().level?.id))reason='Wait for a quieter window.'
+   else if(local&&!win?.allowed)reason=win?.reason||'Lending unavailable.'
+   else if(local&&['compression','embeddings','index'].includes(action)){mode='auto_local';reason='Idle local window.'}
+   else if(id==='wikimedia'&&action==='topic'&&navigator.onLine&&open('web')){mode='auto_local';reason='One approved public topic.'}
+   else if(['meteo','fx','reference'].includes(id)&&action==='read'&&navigator.onLine&&open(id==='meteo'?'weather':'web')){mode='auto_local';reason='One approved public reference.'}
+   else if(id==='platform'&&opts.consent&&open('external_ai')&&!noCredits()&&navigator.onLine&&['model','web','council'].includes(action)&&(action!=='web'||open('web'))){mode='approved';reason='Approved AI request.'}
+   else if(id==='byok'&&opts.consent&&open('custom_api')&&open('external_ai')&&['local','remote'].includes(action)){mode='approved';reason='One derived summary.'}
+   else if(id==='paired'&&opts.consent&&open('tools')&&action==='synthetic'){mode='approved';reason='One signed local test.'}
+   else reason='Review the channel, region and available credits.'
+   let allowed=mode==='auto_local'||mode==='approved'
+   if(consume&&allowed&&r){
+    try{
+     const source=local?'local_device':publicRead?'public_open':id==='platform'?'platform_credits':id==='paired'?'paired':action==='local'?'byok_local':'byok_remote'
+     await spend(publicRead?'crawl':local?'dream':'agent',opts.charge??1,crypto.randomUUID(),source,{approved:true,tokens:opts.tokens})
+    }catch{allowed=false;mode='blocked';reason='Energy or token budget reached.'}
+    if(uid!==this.uid||inBubble())return closed
+    if(allowed){
+     data.use[id]={period:periodStart(r.quota.period),used:r.quota.limitPerPeriod-remaining+amount,last:Date.now()}
+     data.today=today;data.calls=calls+1
+    }
+   }
+   if(!allowed)reason+=' '+g.safeAlternative+' '+g.stamp
+   const receipt={id:crypto.randomUUID(),at:Date.now(),source:r?.id||'unknown',action:action.slice(0,60),mode,reason,risk:g.riskScore,butterfly:g.butterflyScore,stamp:g.stamp,branches:g.branches,energy:allowed&&consume?opts.charge??1:0,used:allowed&&consume}
+   data.ledger=[receipt,...data.ledger]
+   // Write the receipt and reservation together. Full storage prevents dispatch.
+   localStorage.setItem(this.key,JSON.stringify(data))
+   if(mode==='one_tap_connect')emit('approval')
+   if(allowed&&consume)emit(publicRead?'crawl':local?'collect':paired?'paired':'lookup')
+   return {allowed,mode,reason,remainingQuota:r?this.getRemaining(r):0,risk:g.riskScore,stamp:g.stamp,branchSummary:g.branchSummary}
+  }
+  if(navigator.locks)return navigator.locks.request(this.key,job)
+  const p=this.pending.then(job)
+  this.pending=p.then(()=>{},()=>{})
+  return p
  }
+ evaluateRequest(id:string,action:string,amount=1,opts:Options={}){return this.request(id,action,amount,opts,false)}
+ reserve(id:string,action:string,opts:Options={}){return this.request(id,action,1,opts,true)}
 }
 export const freeResourceBroker=new FreeResourceBroker()
 export const computeBroker={
  discover:(tag:string)=>freeResourceBroker.discover(undefined,[tag]),
- acquire:(source:string,task:string)=>freeResourceBroker.reserve(source,task)
+ acquire:(source:string,task:string,opts:Options={})=>freeResourceBroker.reserve(source,task,opts)
+}
+export async function requireCompute(source:string,action:string,opts:Options={}){
+ const gate=await computeBroker.acquire(source,action,{...opts,consent:true})
+ if(!gate.allowed||inBubble())throw Error(gate.reason)
 }

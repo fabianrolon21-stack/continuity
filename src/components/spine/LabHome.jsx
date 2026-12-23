@@ -1,3 +1,7 @@
+import {emit} from '@/lib/sanctuary'
+import {requireCompute} from '@/lib/freeResourceBroker'
+import {creditError} from '@/lib/computeBudget'
+import {metered} from '@/lib/computeBudget'
 import {useState} from 'react'
 import {Link,useSearchParams} from 'react-router-dom'
 import {Orbit,FlaskConical,MessagesSquare,ShieldCheck,Waves,Brain} from 'lucide-react'
@@ -26,7 +30,7 @@ function AgentRoom(){
  const external=d.agents.external&&open.some(c=>c.id==='external_ai')
  async function ask(cloud=false){
   if(paused||waiting||!d.agents.council)return
-  busy(true)
+  busy(true);emit('council')
   try{
    const prompt=question.trim()||subject
    let lines=[['Shadow',review?.score?'You scored '+score(review.score.brier)+'. I scored '+score(review.score.shadow)+'. Lower is better.':report?report.summary:'I’m still collecting outcomes. Which answer would surprise us?'],
@@ -37,7 +41,7 @@ function AgentRoom(){
    if(cloud){
     requireOutside()
     if(!external||!permits(readCached(),'external_ai')||user?.force_local||user?.incident_mode)throw Error('External voices locked.')
-    const {data}=await base44.functions.invoke('bisonCouncil',{question:'General decision',approved:true})
+    await requireCompute("platform","council",{charge:2,tokens:1800});const {data}=await base44.functions.invoke('bisonCouncil',{question:'General decision',approved:true}).catch(async e=>{await creditError(e);throw e})
     if(!data?.voices)throw Error('No external voices returned.')
     lines=data.voices.map(x=>[x.role,x.text])
    }
@@ -65,15 +69,16 @@ function ActiveTools(){
  const list=new ToolRegistry(uid).list().filter(x=>x.enabled)
  return <article><h2>Active tools</h2>
  {list.length>0&&<><textarea rows={2} aria-label="Tool input JSON" value={input} onChange={e=>edit(e.target.value)} maxLength={4000}/>
- {list.map(x=><button key={x.hash} onClick={async()=>{try{record(null);const r=await runForgedToolInWorker(x,JSON.parse(input));record({toolId:x.id,value:Number(r>0)});set(x.name+' · '+r)}catch(e){set(e.message)}}}>Run {x.name}</button>)}
+ {list.map(x=><button key={x.hash} onClick={async()=>{try{record(null);const r=await metered('forge',()=>runForgedToolInWorker(x,JSON.parse(input)));record({toolId:x.id,value:Number(r>0)});set(x.name+' · '+r)}catch(e){set(e.message)}}}>Run {x.name}</button>)}
  <p role="status">{result}</p>
  {sample&&<button onClick={async()=>{if(await addEvents([sample.value],'forge',{toolId:sample.toolId})){record(null);set('One event added to Wall.')}}}>Log result above zero · {sample.value?'Yes':'No'}</button>}</>}
  <Link to="/forge">Open Forge · {list.length+d.tools.length} active tools</Link></article>
 }
 export function Forge(){
- const {d}=useSpine()
+ const {d,ready}=useSpine()
  return <div className="b-lab s-page">
  <div className="b-actions"><Link to="/lab">Use a tool</Link><Link to="/privacy">Custom API permissions</Link><Link to="/vault?mode=Activity">Read-only app connector</Link></div>
+ {!ready&&<p role="status">Loading tools from your Vault…</p>}
  {d.reports.filter(r=>d.tools.includes(r.id)).map(r=><Predictor key={r.id} report={r}/>)}
  {d.shadow.filter(x=>x.promoted&&x.report&&d.tools.includes(x.report.id)).map(x=><Predictor key={x.id} report={{...x.report,frozen:x.frozen}}/>)}
  <BrainBasement initial="Forge"/>

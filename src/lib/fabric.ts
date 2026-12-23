@@ -1,3 +1,6 @@
+import {resourceSteward} from './resourceSteward'
+import {emit} from './sanctuary'
+import {spend,recoverEnergy} from './computeBudget'
 import {calculatePriorityWeights} from './bison/decisionSimulator'
 import {newSimulation,runTicks,worldSummary} from './bison/simulation/simulationEngine'
 import {simulatePolicy} from './bison/policy/policySimulator'
@@ -164,14 +167,21 @@ export async function refreshLocal(remember:boolean){
 export function forgetMirror(){scope=[];dirty=true;checked=0;return disk(owner,'mirror',null)}
 export async function artifactsChanged(){const id=owner;const data=await readLocal(owner,'Artifact');if(id===owner){artifacts=data;dirty=true;rebuild()}}
 let dreaming=false
-export async function bisonDeepSleep(durationMode='long'){
+export async function bisonDeepSleep(durationMode='long',signal?:AbortSignal){
  requireOutside()
  if(dreaming)throw Error('Already dreaming.')
  dreaming=true
  const v=version
  try{
   dirty=true;rebuild()
-  const report=await ask('sleep',durationMode)||dream(rows,durationMode)
+  if(!signal)await spend('dream',0)
+  if(signal?.aborted||v!==version||inBubble())throw Error('Stopped.')
+  emit('sleep')
+  const cancel=()=>{terminate();dirty=true}
+  signal?.addEventListener('abort',cancel,{once:true})
+  const proposal=await ask('sleep',durationMode).finally(()=>signal?.removeEventListener('abort',cancel))
+  if(signal?.aborted||signal&&!proposal)throw Error('Stopped.')
+  const report=proposal||dream(rows,durationMode)
   requireOutside();if(v!==version)throw Error('Profile switched.')
   report.id=crypto.randomUUID()
   reports=[report,...reports].slice(0,20);dirty=true
@@ -263,14 +273,33 @@ export function connectFabric(user:any){
  const becameVisible=()=>{if(!document.hidden)flush()}
  document.addEventListener('visibilitychange',becameVisible)
  let last=Date.now(),next=Date.now()
+ let recovered=0
  const touch=()=>{last=Date.now()}
+ const charge=()=>{
+  if(resourceSteward.battery?.charging&&!inBubble()&&id&&Date.now()-recovered>=600000){
+   recovered=Date.now()
+   void recoverEnergy(1).catch(()=>{})
+  }
+ }
  const idle=()=>{try{
-  if(!id||inBubble()||document.hidden||user.autonomy_enabled===false||user.automation_disabled||Date.now()-last<120000||Date.now()<next||localStorage.getItem('sleep.'+id)!=='on')return
-  next=Date.now()+6*3600000
+  if(!id||inBubble()||resourceSteward.paused||document.hidden||user.autonomy_enabled===false||user.automation_disabled||Date.now()-last<120000||Date.now()<next||localStorage.getItem('sleep.'+id)!=='on')return
   if(Date.now()-Date.parse(reports[0]?.createdAt)<6*3600000)return
-  void computeBroker.acquire('local-device','compression').then(g=>{if(g.allowed&&v===version&&!inBubble())return bisonDeepSleep('short')}).catch(()=>{})
+  next=Date.now()+120000
+  void resourceSteward.evaluateLocalWindow().then(async win=>{
+   if(!win.allowed||v!==version||inBubble())return
+   emit('check')
+   const gate=await computeBroker.acquire('local-device','compression')
+   if(!gate.allowed||v!==version||inBubble())return
+   await resourceSteward.runSlice(async signal=>{
+    const report=await bisonDeepSleep('short',signal)
+    if(signal.aborted||v!==version||inBubble())return
+    emit('reflect',{total:report.patterns.length})
+    window.dispatchEvent(new Event('bison:day'))
+    next=Date.now()+6*3600000
+   })
+  }).catch(()=>{})
  }catch{}}
- const timer=window.setInterval(idle,30000)
+ const timer=window.setInterval(()=>{idle();charge()},30000)
  window.addEventListener('online',flush);window.addEventListener('pointerdown',touch);window.addEventListener('keydown',touch)
  if(navigator.onLine)flush()
  return ()=>{version++;owner='';handoff=null;terminate();unsub();window.removeEventListener('mirror:change',mark);window.removeEventListener('storage',changed);eventBus.open('');window.removeEventListener('online',flush);document.removeEventListener('visibilitychange',becameVisible);window.removeEventListener('pointerdown',touch);window.removeEventListener('keydown',touch);clearInterval(timer)}
