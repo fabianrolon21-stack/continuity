@@ -9,13 +9,14 @@ const javascript=await build({bundle:true,format:'esm',platform:'node',write:fal
   'export * from "./src/lib/deviceTwin"',
   'export * from "./src/lib/commonsRegistry"',
   'export * from "./src/lib/computeBudget"',
+  'export * from "./src/lib/computeMesh"',
   'export * from "./src/lib/butterflyGate"',
   'export * from "./src/lib/resourceSteward"',
   'export * from "./src/lib/freeResourceBroker"'
  ].join('\n')},
  plugins:[{name:'test-no-network',setup(b){
   b.onResolve({filter:/firewallPolicy|sustainability\/resourceSteward/},e=>({path:e.path,namespace:'test'}))
-  b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const status=()=>({level:{id:"NORMAL"}}),readCached=()=>({master_firewall:true,channels:{}})'}))
+  b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const status=()=>({level:{id:"NORMAL"}}),readCached=()=>({master_firewall:!globalThis.paired,channels:{tools:globalThis.paired}})'}))
  }}]})
 const m=await import('data:text/javascript;base64,'+Buffer.from(javascript.outputFiles[0].text).toString('base64'))
 const t=new m.DeviceTwin()
@@ -79,6 +80,19 @@ assert.equal(m.exitSandbox('bad-key'),false)
 assert.throws(m.requireOutside)
 assert.equal(m.exitSandbox(key),true)
 console.log('PASS quotas, default firewall, consent, unreviewed resource, four-path receipts, bubble lease')
+globalThis.paired=true
+m.freeResourceBroker.bind({id:'fixture'})
+const a=new m.ComputeMesh(),b=new m.ComputeMesh()
+const one=await a.identity(),two=await b.identity()
+await assert.rejects(a.registerPairedNode(two.key,'broken'))
+await a.registerPairedNode(two.key,two.id)
+await b.registerPairedNode(one.key,one.id)
+const packet=await a.sign(two.id)
+await assert.rejects(b.dispatch(packet.replace('periodic','iid'),async()=>true))
+assert.equal(await b.dispatch(packet,async world=>world),'periodic')
+await assert.rejects(b.dispatch(packet,async()=>true),/already/)
+await assert.rejects(b.dispatch('a'.repeat(2000001),async()=>true))
+console.log('PASS isolated signed compute packet, wrong fingerprint, tampering, replay and size guard')
 const borrowed=await m.spend('shadow_run',1,'one','shadow_borrow')
 await assert.rejects(m.spend('shadow_run',1,'two','shadow_borrow'))
 await m.giveBack(borrowed)

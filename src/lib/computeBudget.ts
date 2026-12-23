@@ -28,7 +28,7 @@ function save(d:any){
 export function serial<T>(name:string,fn:()=>T|Promise<T>):Promise<T>{
  const uid=owner
  const guard=()=>{if(owner!==uid||inBubble())throw Error('Session changed.');return fn()}
- if(navigator.locks)return navigator.locks.request(name,guard) as Promise<T>
+ if(navigator.locks)return navigator.locks.request(name,async()=>guard()) as Promise<T>
  const result=tail.then(guard)
  tail=result.then(()=>{},()=>{})
  return result

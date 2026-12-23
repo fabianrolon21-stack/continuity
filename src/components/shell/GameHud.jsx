@@ -1,3 +1,5 @@
+import {Lending,useBudget} from '@/components/spine/Compute'
+import {emit} from '@/lib/sanctuary'
 import {useState,useEffect,useRef} from 'react'
 import {Link,useLocation,useNavigate} from 'react-router-dom'
 import {LockKeyhole,Music2,Settings2,Ellipsis,FlaskConical,ChevronDown,ShieldCheck,Pause,Network,BookOpen} from 'lucide-react'
@@ -30,6 +32,7 @@ export function Firewall({close=()=>{},compact=false}){
   if(busy||locked||!uid)return
   setBusy(true)
   const r=await savePolicy(next)
+  if(!r.saveFailed)emit('gate')
   say(!r.saveFailed&&r.master_firewall===next.master_firewall&&CHANNELS.every(x=>r.channels[x.id]===!!next.channels[x.id])?'Saved in privacy settings.':'Could not confirm. Optional access is closed locally.')
   setBusy(false)
  }
@@ -48,7 +51,7 @@ export function Firewall({close=()=>{},compact=false}){
   disabled={!uid||(['external','commons'].includes(key)&&(locked||!open.some(v=>v.id===(key==='external'?'external_ai':'community')))&&!d.agents[key])}
   on={d.agents[key]} set={v=>update(x=>{x.agents[key]=v})}/>)}
  </details>
- <small>Wall studies use local observations. Opening a channel never starts a collection.</small>
+ {!compact&&<Lending locked={!!locked}/>}<small>Wall studies use local observations. Opening a channel never starts a collection.</small>
  {msg&&<span role="status">{msg}</span>}
  {!compact&&<Link onClick={close} className="b-primary" to="/privacy"><ShieldCheck size={17}/>Privacy settings</Link>}
  </div>
@@ -80,6 +83,7 @@ function SystemMap({close}){
 const spine=[['Bison','/bison'],['For You','/for-you'],['Lab','/lab'],['Forge','/forge'],['Vault','/vault'],['Commons','/commons']]
 export default function GameHud({drawer}){
  const [sheet,show]=useState(''),{pathname,search}=useLocation(),t=useTwin(),{d,running}=useSpine(),{open,p}=usePolicy()
+ const budget=useBudget()
  const start=useRef(0),go=useNavigate(),rail=useRef(null)
  const pulse=useRef(null)
  useEffect(()=>{
@@ -104,7 +108,7 @@ export default function GameHud({drawer}){
  <header className="clarity-head s-top">
  <div className="s-head">
  <Link to="/bison" className="s-logo" aria-label="Bison"><Mascot size={35}/><b>Bison</b></Link>
- <Link ref={pulse} className={'s-twin '+(running?'s-running':'')} to="/twin"><i className="s-dot"/>Twin {t.battery}%</Link>
+ <Link ref={pulse} className={'s-twin '+(running?'s-running':'')} to="/twin" title={budget.units+' / '+budget.limit+' compute today'}><i className="s-dot"/>Twin {t.battery}%<span className="j-watts">⚡{t.energy}</span></Link>
  <Link className="s-wall" aria-label={'Wall · '+status} to="/lab?mode=Wall"><FlaskConical size={15}/>{status}</Link>
  <button aria-label="Music and sound" onClick={()=>show('Music & sound')}><Music2/></button>
  <Link aria-label="Settings" to="/settings"><Settings2/></Link>

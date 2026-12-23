@@ -1,3 +1,4 @@
+import {ComputeControls,Receipts} from '@/components/spine/Compute'
 import {emit} from '@/lib/sanctuary'
 import {metered} from '@/lib/computeBudget'
 import {useSpine,update as updateSpine} from '@/lib/wall/state'
@@ -12,7 +13,7 @@ import {ingest,exportZip} from '@/lib/artifactVault'
 import {focusArtifact,lastSearchMs,activity,outbox,readLocal,forgetMirror,facts,note,bisonDeepSleep,omniSearch,refreshLocal} from '@/lib/fabric'
 import {deadLetters} from '@/lib/orchestration'
 import {COMMONS_REGISTRY,jurisdictions} from '@/lib/commonsRegistry'
-import {computeBroker,freeResourceBroker as broker} from '@/lib/freeResourceBroker'
+import {freeResourceBroker as broker} from '@/lib/freeResourceBroker'
 import {DeviceBridge,LocalPeer} from '@/lib/deviceBridge'
 import {packages} from '@/lib/packageRuntime'
 import {base44} from '@/api/base44Client'
@@ -160,21 +161,21 @@ function Devices(){
 function Commons({id}){
  const [region,set]=useState(()=>broker.region),[selected,choose]=useState('local-device'),[amount,change]=useState(1),[approval,ask]=useState(false)
  const {run,status}=useJob(),r=COMMONS_REGISTRY.find(x=>x.id===selected),store=broker.state,rec=store.use[r.id],last=store.ledger.find(x=>x.source===r.id)
- return <article><h2>Commons & Free Tiers</h2>
- <small>These are app ceilings. The provider’s current terms and your own lower limits always apply. No credentials are collected.</small>
+ return <article><h2>Commons & Free Tiers</h2><ComputeControls key={id}/>
+ <small>These are app ceilings. The provider’s current terms and your own lower limits always apply. Your own endpoint can use a one-time key.</small>
  <label>Location policy<select value={region} onChange={e=>{localStorage.setItem('bison.region.'+id,e.target.value);set(e.target.value)}}>{Object.entries(jurisdictions).map(([k,v])=><option value={k} key={k}>{k}</option>)}</select></label>
  <p>{jurisdictions[region]}</p>
  <label>Resource<select value={selected} onChange={e=>{choose(e.target.value);ask(false)}}>{COMMONS_REGISTRY.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
- <p>{r.agentAllowed?'Adapter available':'Manual review'} · {r.licenseOrTerms}</p>
+ <p>{['wikimedia','local-device','byok','reference','meteo','fx','platform','paired'].includes(r.id)?'Adapter available':r.agentAllowed?'Setup only':'Locked'} · {r.licenseOrTerms}</p>
  <small>{r.access} · {r.jurisdictionNotes.join(' · ')} · {r.butterflyTags.join(' · ')}</small>
  <progress max={r.quota.limitPerPeriod} value={broker.getRemaining(r)}/>
  <small>{broker.getRemaining(r)} / {r.quota.limitPerPeriod} {r.quota.unit} left per {r.quota.period} · Last used {rec?.last?new Date(rec.last).toLocaleString():'never'} · risk {last?.risk??'unchecked'}</small>
  <label>Test amount<input type="number" value={amount} onChange={e=>change(Number(e.target.value))}/></label>
- <button onClick={()=>run(async()=>{const g=await broker.evaluateRequest(r.id,r.id==='local-device'?'compression':'topic',amount);ask(g.mode==='one_tap_connect');return g.reason})}>Test ButterflyGate</button>
- {approval&&<p>Account or opt-in required. No automatic connection. <a href={r.endpointOrSource} rel="noreferrer" target="_blank">Open provider setup ↗</a></p>}
+ <button onClick={()=>run(async()=>{const g=await broker.evaluateRequest(r.id,r.id==='local-device'?'compression':'topic',amount);ask(g.mode==='one_tap_connect');return [g.reason,g.branchSummary].join(' ')})}>Test ButterflyGate</button>
+ {approval&&!['platform','byok','paired'].includes(r.id)&&<p>Account or opt-in required. No automatic connection. <a href={r.endpointOrSource} rel="noreferrer" target="_blank">Open provider setup ↗</a></p>}
  {r.id==='wikimedia'&&<Link to="/work">Choose a public topic</Link>}
- {r.id==='local-device'&&<button onClick={()=>run(async()=>{const gate=await computeBroker.acquire(r.id,'compression');if(!gate.allowed)return gate.reason;return (await bisonDeepSleep()).summary})}>Run local compression</button>}
- {status}<details><summary>Butterfly Ledger · {store.ledger.length}</summary>{store.ledger.map((g,i)=><p key={i}>{g.source} · {g.mode} · risk {g.risk} · energy {g.energy} · trials {g.branches.join(' / ')} · {g.used?'reserved':'review'} · {g.reason}</p>)}</details>
+ {r.id==='local-device'&&<button onClick={()=>run(async()=>(await bisonDeepSleep()).summary)}>Deep Sleep now · foreground</button>}
+ {status}<details><summary>Butterfly Ledger · {store.ledger.length}</summary>{store.ledger.map((g,i)=><p key={i}>{g.source} · {g.mode} · risk {g.risk} · secondary {g.butterfly??'—'} · energy {g.energy} · trials {g.branches.join(' / ')} · {g.used?'reserved':'review'} · {g.reason}</p>)}</details>
  </article>
 }
 function Events({id}){
@@ -185,7 +186,7 @@ function Events({id}){
   update();window.addEventListener('bison:activity',update);const stop=eventBus.on('outbox:change',update)
   return ()=>{stop();window.removeEventListener('bison:activity',update)}
  },[id])
- return <article><h2>Activity & local index</h2>
+ return <article><h2>Activity & local index</h2><Receipts/>
  <p>{facts().count} records · {facts().loaded} populated sources · {items.length} queued · {deadLetters.length} paused</p>
  {items.map(x=><p key={x.requestId}>{x.entity} · {x.attempts} attempts</p>)}
  <button onClick={()=>run(async()=>{await outbox.replay();set(await outbox.list());return 'Outbox checked.'})}>Retry approved saves</button>
