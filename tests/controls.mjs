@@ -16,7 +16,7 @@ const javascript=await build({bundle:true,format:'esm',platform:'node',write:fal
  ].join('\n')},
  plugins:[{name:'test-no-network',setup(b){
   b.onResolve({filter:/firewallPolicy|sustainability\/resourceSteward/},e=>({path:e.path,namespace:'test'}))
-  b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const status=()=>({level:{id:"NORMAL"}}),readCached=()=>({master_firewall:!globalThis.paired,channels:{tools:globalThis.paired}})'}))
+  b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const status=()=>({level:{id:"NORMAL"}}),readCached=()=>({master_firewall:!globalThis.paired,channels:{tools:globalThis.paired,external_ai:globalThis.paired}})'}))
  }}]})
 const m=await import('data:text/javascript;base64,'+Buffer.from(javascript.outputFiles[0].text).toString('base64'))
 const t=new m.DeviceTwin()
@@ -81,6 +81,14 @@ assert.throws(m.requireOutside)
 assert.equal(m.exitSandbox(key),true)
 console.log('PASS quotas, default firewall, consent, unreviewed resource, four-path receipts, bubble lease')
 globalThis.paired=true
+Object.defineProperty(navigator,'onLine',{value:true,configurable:true})
+const approval={consent:true,charge:2,tokens:1800}
+const before=broker.state.calls
+assert.equal((await broker.reserve('platform','council',approval)).remainingQuota,10)
+assert.equal(broker.state.calls,before+5)
+assert.equal(broker.state.ledger[0].quotaUnits,5)
+assert.equal((await broker.evaluateRequest('platform','council',3,approval)).allowed,false)
+console.log('PASS online Council reserves all five provider calls and rejects an excessive batch')
 m.freeResourceBroker.bind({id:'fixture'})
 const a=new m.ComputeMesh(),b=new m.ComputeMesh()
 const one=await a.identity(),two=await b.identity()

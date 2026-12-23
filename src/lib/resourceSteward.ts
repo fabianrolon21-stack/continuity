@@ -9,8 +9,8 @@ export class ResourceSteward {
  current?:AbortController
  battery:any
  get key(){return 'bison.lend.'+this.uid}
- get enabled(){return !!this.uid&&localStorage.getItem(this.key)==='on'}
- get paused(){return Number(localStorage.getItem('bison.pause.'+this.uid))>Date.now()}
+ get enabled(){try{return !!this.uid&&localStorage.getItem(this.key)==='on'}catch{return false}}
+ get paused(){try{return Number(localStorage.getItem('bison.pause.'+this.uid))>Date.now()}catch{return true}}
  setEnabled(value:boolean){
   if(!this.uid||inBubble())return
   if(value&&this.battery?.level<.3)value=false

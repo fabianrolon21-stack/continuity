@@ -35,9 +35,20 @@ export function bindJourney(uid:string){
  if(!uid){refresh();return ()=>{}}
  const key='bison.away.'+uid
  try{events=JSON.parse(localStorage.getItem('bison.journey.'+uid)||'[]')}catch{events=[]}
+ let lastInput=Date.now()
+ const resumeIdle=()=>{
+  const now=Date.now(),since=lastInput
+  lastInput=now
+  if(document.hidden||inBubble()||now-since<120000)return
+  const recent=events.filter(e=>e.at>since&&e.at<now&&e.type!=='greet')
+  if(recent.length){away=recent.reverse();emit('greet')}
+ }
+ const inputs=['pointerdown','keydown','wheel','touchstart']
+ for(const name of inputs)window.addEventListener(name,resumeIdle,{capture:true,passive:true})
  const leave=()=>{if(!inBubble())try{localStorage.setItem(key,String(Date.now()))}catch{}}
  const visibility=()=>{
   if(document.hidden){leave();return}
+  lastInput=Date.now()
   if(inBubble())return
   try{
    const time=Number(localStorage.getItem(key))
@@ -52,5 +63,5 @@ export function bindJourney(uid:string){
  visibility()
  window.addEventListener('pagehide',leave)
  document.addEventListener('visibilitychange',visibility)
- return ()=>{window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);owner='';events=[];away=[];live=null;refresh()}
+ return ()=>{for(const name of inputs)window.removeEventListener(name,resumeIdle,true);window.removeEventListener('pagehide',leave);document.removeEventListener('visibilitychange',visibility);owner='';events=[];away=[];live=null;refresh()}
 }

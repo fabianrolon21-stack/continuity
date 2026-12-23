@@ -147,7 +147,11 @@ function useReplay(rows,auto=false){
  return {frame:rows[index],replay:index>=0,play:()=>step(0)}
 }
 export function Away(){
- const rows=overnight(),short=rows.slice(-12)
+ const rows=useSyncExternalStore(listen,overnight)
+ return rows.length?<AwayReplay rows={rows} key={rows[rows.length-1].id}/>:null
+}
+function AwayReplay({rows}){
+ const short=rows.slice(-12)
  const {frame,replay,play}=useReplay(short,true)
  if(!rows.length)return null
  const counts=new Map()

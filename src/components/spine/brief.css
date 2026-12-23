@@ -36,3 +36,5 @@
  .continuity .bsn.j-convo:not(.mini-care) main{display:flex;flex-flow:column;min-height:0;flex:1}
  .continuity .bsn.j-convo .workspace{flex:1}
 }
+
+.continuity .bsn .bubble .j-full summary{color:#315220;font-weight:800;cursor:pointer;line-height:1.65}

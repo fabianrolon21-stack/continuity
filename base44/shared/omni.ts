@@ -49,13 +49,15 @@ export const route=(tool:string)=>async(req:Request)=>{
   if(tool==='bisonCouncil'){
    const result=omniSimulate(scenario||'A decision',[])
    const fallback=consult(result)
-   if(!body.approved||!user.privacy_policy?.channels?.external_ai||user.privacy_policy.master_firewall!==false||user.privacy_policy.lockdown||user.incident_mode||user.force_local)
+   if(body.approved!==true||user.automation_disabled||user.autonomy_enabled===false||user.privacy_policy?.channels?.external_ai!==true||user.privacy_policy.master_firewall!==false||user.privacy_policy.lockdown||user.incident_mode||user.force_local)
     return Response.json({mode:'rules',...fallback})
    const roles=['Strategist','Forecaster','Critic','Archivist','Operator']
    const settled=await Promise.allSettled(roles.map(role=>client.integrations.Core.InvokeLLM({
     prompt:'Bison '+role+'. Give a short trade-off about this general category. No numbers, commands, external actions or dangerous methods. '+result.topic+' · '+result.recommendedSafeMicroStep,
     add_context_from_internet:false
    })))
+   if(settled.some(r=>r.status==='rejected'&&([402,429].includes(r.reason?.status||r.reason?.response?.status)||/credits?|quota|rate limit/i.test(String(r.reason?.message||r.reason)))))
+    return Response.json({error:'Provider credit or rate limit reached.'},{status:402})
    const voices=settled.map((r,i)=>({role:roles[i],text:r.status==='fulfilled'&&typeof r.value==='string'?r.value.slice(0,260):'No response'}))
    return Response.json({...fallback,voices,mode:'requested'})
   }

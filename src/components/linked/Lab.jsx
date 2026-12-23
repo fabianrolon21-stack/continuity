@@ -188,7 +188,8 @@ export function useLab({say,move,open,setInput,stats,busy,toast,record}){
    emit('think');const matches=await gov.run(()=>omniSearch(raw,intent))
    if(!current())return true
    gov.nextStep()
-   const line=facts().loaded+' loaded sources · '+matches.length+' hits'
+   const count=facts().loaded
+   const line=count+' loaded '+(count===1?'source':'sources')+' · '+matches.length+(matches.length===1?' hit':' hits')
    setLine(line)
    if(sandbox){
     setStatus(line+' · 4 branches · 600 paired trials')

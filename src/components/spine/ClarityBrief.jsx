@@ -11,7 +11,7 @@ import './brief.css'
 
 export function QuickRead({text}){
  const quick=shortRead(text)
- return <>{quick}{quick!==text.trim()&&<details><summary>Full answer</summary><p>{text}</p></details>}</>
+ return <>{quick}{quick!==text.trim()&&<details className="j-full"><summary>Full answer</summary><p>{text}</p></details>}</>
 }
 export default function ClarityBrief({id,request='',read='',threadId='',active=false,simulation=null,leave=null,council=null}){
  const {d,uid,ready}=useSpine(),t=useTwin(),{open}=usePolicy(),budget=useBudget()
@@ -60,7 +60,7 @@ export default function ClarityBrief({id,request='',read='',threadId='',active=f
  {shadow.diverges&&<p className="j-amber">Shadow {pct(shadow.confidence)} · model {pct(brief.confidence)}</p>}
  {deep?.held&&<><small>{deep.note}</small><div className="j-next"><Link to="/commons">Review limits</Link><button onClick={()=>again(i=>i+1)}>Retry</button></div></>}
  <details className="j-layers"><summary>Layers & next steps</summary><details><summary>What I checked</summary>
- <p>{checked.loaded} loaded sources{simulation?' · '+checked.matched+' matched links · 600 paired trials.':'.'} {checked.observationsN} personal events in confirmed studies · {checked.hypotheses} registered tests.</p>
+ <p>{checked.loaded} loaded {checked.loaded===1?"source":"sources"}{simulation?' · '+checked.matched+' matched links · 600 paired trials.':'.'} {checked.observationsN} personal events in confirmed studies · {checked.hypotheses} registered tests.</p>
  {checked.scales.length>0&&<p>{checked.scales.join(' · ')}. Multiple testing adjustment applied{checked.fdrQ!=null?' · q '+checked.fdrQ:''}.</p>}
  {deep&&<p>{deep.note} {deep.count!=null?deep.kept+' of '+deep.count+' discovery candidates retained.':''}</p>}</details>
  <details><summary>The pattern</summary>

@@ -41,13 +41,15 @@ export class FreeResourceBroker{
    const win=local&&g.allow?await resourceSteward.evaluateLocalWindow():null
    if(uid!==this.uid||inBubble())return closed
    const data=this.state,remaining=r?this.getRemaining(r):0,p=readCached()
+   // Online Council makes one provider request for each of its five roles.
+   const debit=id==='platform'&&action==='council'?amount*5:amount
    const today=periodStart('day'),calls=data.today===today?data.calls:0
    let mode='blocked',reason=g.reason
    const open=(key:string)=>p.master_firewall===false&&p.channels?.[key]===true
    const supported=!!r&&['byok','platform','paired','connector'].includes(r.id)
    if(!g.allow||!r)mode=g.mode==='sandbox_only'?'sandbox_only':'blocked'
    else if(this.disabled||p.lockdown)reason='Controls paused.'
-   else if(!Number.isSafeInteger(amount)||amount<1||amount>remaining||amount>GrowthGovernor.maxBatch||calls>=GrowthGovernor.dailyCalls)reason='Budget reached.'
+   else if(!Number.isSafeInteger(amount)||amount<1||debit>remaining||amount>GrowthGovernor.maxBatch||calls+debit>GrowthGovernor.dailyCalls)reason='Budget reached.'
    else if(!local&&!publicRead&&(!supported||!opts.consent)){
     mode='one_tap_connect';reason='Owner approval and provider setup required. Nothing connected.'
    }else if(document.hidden||['MINIMAL','PAUSE_NONESSENTIAL','REDUCED_NETWORK'].includes(status().level?.id))reason='Wait for a quieter window.'
@@ -73,12 +75,12 @@ export class FreeResourceBroker{
      if(this.disabled||policyNow.lockdown||!local&&JSON.stringify(policyNow)!==JSON.stringify(p)){allowed=false;mode='blocked';reason='Permissions changed.'}
     }
     if(allowed){
-     data.use[id]={period:periodStart(r.quota.period),used:r.quota.limitPerPeriod-remaining+amount,last:Date.now()}
-     data.today=today;data.calls=calls+1
+     data.use[id]={period:periodStart(r.quota.period),used:r.quota.limitPerPeriod-remaining+debit,last:Date.now()}
+     data.today=today;data.calls=calls+debit
     }
    }
    if(!allowed)reason+=' '+g.safeAlternative+' '+g.stamp
-   const receipt={id:crypto.randomUUID(),at:Date.now(),source:r?.id||'unknown',action:action.slice(0,60),mode,reason,risk:g.riskScore,butterfly:g.butterflyScore,stamp:g.stamp,branches:g.branches,energy:allowed&&consume?opts.charge??1:0,used:allowed&&consume}
+   const receipt={id:crypto.randomUUID(),at:Date.now(),source:r?.id||'unknown',action:action.slice(0,60),mode,reason,risk:g.riskScore,butterfly:g.butterflyScore,stamp:g.stamp,branches:g.branches,quotaUnits:allowed&&consume?debit:0,energy:allowed&&consume?opts.charge??1:0,used:allowed&&consume}
    data.ledger=[receipt,...data.ledger]
    // Write the receipt and reservation together. Full storage prevents dispatch.
    localStorage.setItem(this.key,JSON.stringify(data))
