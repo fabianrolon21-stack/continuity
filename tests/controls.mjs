@@ -8,10 +8,13 @@ const javascript=await build({bundle:true,format:'esm',platform:'node',write:fal
   'export * from "./src/lib/containment"',
   'export * from "./src/lib/deviceTwin"',
   'export * from "./src/lib/commonsRegistry"',
+  'export * from "./src/lib/computeBudget"',
+  'export * from "./src/lib/butterflyGate"',
+  'export * from "./src/lib/resourceSteward"',
   'export * from "./src/lib/freeResourceBroker"'
  ].join('\n')},
  plugins:[{name:'test-no-network',setup(b){
-  b.onResolve({filter:/firewallPolicy|resourceSteward/},e=>({path:e.path,namespace:'test'}))
+  b.onResolve({filter:/firewallPolicy|sustainability\/resourceSteward/},e=>({path:e.path,namespace:'test'}))
   b.onLoad({filter:/.*/,namespace:'test'},()=>({contents:'export const status=()=>({level:{id:"NORMAL"}}),readCached=()=>({master_firewall:true,channels:{}})'}))
  }}]})
 const m=await import('data:text/javascript;base64,'+Buffer.from(javascript.outputFiles[0].text).toString('base64'))
@@ -42,6 +45,22 @@ globalThis.document={hidden:false}
 globalThis.window=new EventTarget()
 const broker=new m.FreeResourceBroker()
 broker.bind({id:'fixture'})
+m.startBudget('fixture',()=>80)
+const steward=m.resourceSteward
+steward.uid='fixture'
+assert.equal((await steward.evaluateLocalWindow()).allowed,false)
+steward.setEnabled(true)
+steward.lastActivity=Date.now()-62000
+assert.equal((await steward.evaluateLocalWindow()).allowed,false)
+steward.battery={level:.9,charging:true}
+assert.equal((await steward.evaluateLocalWindow()).allowed,true)
+const action={type:'public_open',target:'test',purpose:'topic',agentAllowed:true,jurisdictionAllowed:true,usesUserToken:false,dataVolumeMB:0,estimatedCost:1}
+assert.equal(m.runButterflyGate({...action,agentAllowed:false}).mode,'block')
+assert.equal(m.runButterflyGate({...action,jurisdictionAllowed:false}).mode,'block')
+assert.equal(m.runButterflyGate({...action,dataVolumeMB:40}).mode,'sandbox_only')
+const g1=m.runButterflyGate(action)
+assert.equal(g1.branches.reduce((a,b)=>a+b),600)
+assert.equal(g1.mode,'allow')
 assert.equal(m.periodStart('session'),m.periodStart('session'))
 assert.equal(m.periodStart('week',new Date('2025-01-01')),'2024-12-30')
 assert.equal(m.periodStart('month',new Date('2025-01-01')),'2025-01')
@@ -60,6 +79,25 @@ assert.equal(m.exitSandbox('bad-key'),false)
 assert.throws(m.requireOutside)
 assert.equal(m.exitSandbox(key),true)
 console.log('PASS quotas, default firewall, consent, unreviewed resource, four-path receipts, bubble lease')
+const borrowed=await m.spend('shadow_run',1,'one','shadow_borrow')
+await assert.rejects(m.spend('shadow_run',1,'two','shadow_borrow'))
+await m.giveBack(borrowed)
+assert.equal(m.budgetState().loan,'')
+await m.spend('quick_brief',3,'one')
+await assert.rejects(m.spend('quick_brief',1,'one'))
+await assert.rejects(m.spend('agent',1,'time','twin_energy',{started:Date.now()-91000}))
+await assert.rejects(m.spend('agent',1,'tokens','twin_energy',{tokens:2049}))
+const spent=m.budgetState().units
+await m.setLimits(spent,'low')
+assert(m.noCredits())
+await m.recoverEnergy()
+await assert.rejects(m.spend('canary',1))
+assert.equal(m.budgetState().units,spent)
+assert.equal(m.debt(),0)
+steward.battery.level=.22
+await steward.evaluateLocalWindow()
+assert.equal(steward.enabled,false)
+console.log('PASS power cutoff, 600 trials, Shadow return, daily and per-run limits, credit fallback')
 const g=new m.LoopGovernor(),h=new m.LoopGovernor(),ex=new m.LoopGovernor()
 for(let i=0;i<8;i++)g.nextStep()
 assert.throws(()=>g.nextStep(),/paused/)
